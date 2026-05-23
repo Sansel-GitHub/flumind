@@ -8,58 +8,45 @@
 const { Sequelize } = require('sequelize');
 require('dotenv').config();
 
-const config = {
-  development: {
-    dialect: 'postgres',
-    username: process.env.DB_USER || 'flumind_user',
-    password: process.env.DB_PASSWORD || 'password',
-    database: process.env.DB_NAME || 'flumind',
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 5432,
-    logging: console.log,
-    pool: {
-      max: 5,
-      min: 0,
-      acquire: 30000,
-      idle: 10000
-    }
-  },
-  test: {
-    dialect: 'postgres',
-    username: process.env.DB_USER || 'flumind_user',
-    password: process.env.DB_PASSWORD || 'password',
-    database: process.env.DB_NAME || 'flumind_test',
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 5432,
-    logging: false,
-    pool: {
-      max: 5,
-      min: 0,
-      acquire: 30000,
-      idle: 10000
-    }
-  },
-  production: {
-    dialect: 'postgres',
-    username: process.env.DB_USER || 'flumind_user',
-    password: process.env.DB_PASSWORD || 'password',
-    database: process.env.DB_NAME || 'flumind',
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 5432,
-    logging: false,
-    pool: {
-      max: 20,
-      min: 5,
-      acquire: 60000,
-      idle: 10000
-    },
-    dialectOptions: {
-      ssl: process.env.DB_SSL === 'true' ? {
-        require: true,
-        rejectUnauthorized: false
-      } : false
-    }
+const dialect = process.env.DB_DIALECT || 'sqlite';
+
+function buildSqliteConfig(env) {
+  const path = require('path');
+  const fs = require('fs');
+  const storage = process.env.DB_STORAGE || path.join(process.cwd(), 'data', 'flumind.db');
+  // 确保数据目录存在
+  const dir = path.dirname(storage);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
+  return {
+    dialect: 'sqlite',
+    storage,
+    logging: env === 'development' ? console.log : false,
+  };
+}
+
+function buildPostgresConfig(env) {
+  const base = {
+    dialect: 'postgres',
+    username: process.env.DB_USER || 'flumind_user',
+    password: process.env.DB_PASSWORD || 'password',
+    database: process.env.DB_NAME || (env === 'test' ? 'flumind_test' : 'flumind'),
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 5432,
+    logging: env === 'development' ? console.log : false,
+    pool: { max: env === 'production' ? 20 : 5, min: 0, acquire: 30000, idle: 10000 },
+  };
+  if (env === 'production' && process.env.DB_SSL === 'true') {
+    base.dialectOptions = { ssl: { require: true, rejectUnauthorized: false } };
+  }
+  return base;
+}
+
+const config = {
+  development: dialect === 'sqlite' ? buildSqliteConfig('development') : buildPostgresConfig('development'),
+  test: dialect === 'sqlite' ? { ...buildSqliteConfig('test'), storage: ':memory:' } : buildPostgresConfig('test'),
+  production: dialect === 'sqlite' ? buildSqliteConfig('production') : buildPostgresConfig('production'),
 };
 
 const env = process.env.NODE_ENV || 'development';
@@ -67,7 +54,9 @@ const dbConfig = config[env];
 
 let sequelize;
 
-if (process.env.DATABASE_URL) {
+if (dbConfig.dialect === 'sqlite') {
+  sequelize = new Sequelize(dbConfig);
+} else if (process.env.DATABASE_URL) {
   sequelize = new Sequelize(process.env.DATABASE_URL, dbConfig);
 } else {
   sequelize = new Sequelize(
