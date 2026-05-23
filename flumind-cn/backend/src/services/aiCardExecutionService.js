@@ -219,7 +219,7 @@ class AICardExecutionService {
           reason: { imageCount: multimodalInfo.images.length, hasImageOutput: multimodalInfo.hasImageOutput }
         });
       } else {
-        debugCtx.push('path', { result: '文生文', targetService: 'Dify/智谱', reason: { isTextOnly: true } });
+        debugCtx.push('path', { result: '文生文', targetService: '智谱', reason: { isTextOnly: true } });
       }
 
       const isImagePath = multimodalInfo.isMultimodal || this.isTextToImagePrompt(executionPrompt);
@@ -277,7 +277,7 @@ class AICardExecutionService {
       enhancedContext.cardId = cardId;
       enhancedContext.boardId = boardId;
       enhancedContext._debugCtx = debugCtx;
-      const difyResult = await this.callDifyWithContext(
+      const aiResult = await this.callAIWithContext(
         executionPrompt,
         enhancedContext,
         card.aiConfig,
@@ -286,11 +286,11 @@ class AICardExecutionService {
 
       // 9. 更新卡片结果
       const executionTime = Date.now() - executionStartTime;
-      await board.updateAICardResult(cardId, difyResult.answer, {
-        tokensUsed: difyResult.metadata?.usage?.total_tokens || 0,
+      await board.updateAICardResult(cardId, aiResult.answer, {
+        tokensUsed: aiResult.metadata?.usage?.total_tokens || 0,
         executionTime,
-        model: difyResult.metadata?.model,
-        resultType: difyResult.resultType || 'text'
+        model: aiResult.metadata?.model,
+        resultType: aiResult.resultType || 'text'
       });
 
       // 9. 记录执行历史
@@ -298,9 +298,9 @@ class AICardExecutionService {
         boardId,
         cardId,
         promptText: executionPrompt,
-        resultText: difyResult.answer,
-        modelName: difyResult.metadata?.model,
-        tokensUsed: difyResult.metadata?.usage?.total_tokens || 0,
+        resultText: aiResult.answer,
+        modelName: aiResult.metadata?.model,
+        tokensUsed: aiResult.metadata?.usage?.total_tokens || 0,
         executionTime,
         status: 'completed',
         metadata: {
@@ -312,34 +312,34 @@ class AICardExecutionService {
 
       // 10. 更新上下文记忆（异步执行，不阻塞响应）
       if (this.enableContextMemory) {
-        this.updateContextMemoryAsync(board, cardId, executionPrompt, difyResult.answer);
+        this.updateContextMemoryAsync(board, cardId, executionPrompt, aiResult.answer);
       }
 
       console.log(`✅ AI 卡片执行成功: ${cardId}`, {
         executionTime: `${executionTime}ms`,
-        tokensUsed: difyResult.metadata?.usage?.total_tokens || 0,
-        resultLength: difyResult.answer.length
+        tokensUsed: aiResult.metadata?.usage?.total_tokens || 0,
+        resultLength: aiResult.answer.length
       });
 
       // debug: complete 阶段
       debugCtx.push('complete', {
         totalDuration: executionTime,
-        resultType: difyResult.resultType || 'text',
-        resultSummary: difyResult.resultType === 'image' || difyResult.resultType === 'images'
-          ? `生成 ${Array.isArray(difyResult.answer) ? difyResult.answer.length : 1} 张图片`
-          : `文本 ${typeof difyResult.answer === 'string' ? difyResult.answer.length : 0} 字`,
-        tokensUsed: difyResult.metadata?.usage?.total_tokens || 0
+        resultType: aiResult.resultType || 'text',
+        resultSummary: aiResult.resultType === 'image' || aiResult.resultType === 'images'
+          ? `生成 ${Array.isArray(aiResult.answer) ? aiResult.answer.length : 1} 张图片`
+          : `文本 ${typeof aiResult.answer === 'string' ? aiResult.answer.length : 0} 字`,
+        tokensUsed: aiResult.metadata?.usage?.total_tokens || 0
       });
 
       return {
         success: true,
-        result: difyResult.answer,
-        resultType: difyResult.resultType || 'text',
+        result: aiResult.answer,
+        resultType: aiResult.resultType || 'text',
         metadata: {
           executionTime,
-          tokensUsed: difyResult.metadata?.usage?.total_tokens || 0,
-          model: difyResult.metadata?.model,
-          multimodal: difyResult.metadata?.multimodal || false,
+          tokensUsed: aiResult.metadata?.usage?.total_tokens || 0,
+          model: aiResult.metadata?.model,
+          multimodal: aiResult.metadata?.multimodal || false,
           contextEnhanced: true,
           memoryItemsUsed: enhancedContext.relatedMemory?.length || 0
         }
@@ -647,12 +647,12 @@ class AICardExecutionService {
    * @param {Object} multimodalInfo - 多模态信息 { isMultimodal, images, hasImageOutput }
    * @returns {Promise<Object>} AI 执行结果
    */
-  async callDifyWithContext(prompt, context, aiConfig = {}, multimodalInfo = null) {
+  async callAIWithContext(prompt, context, aiConfig = {}, multimodalInfo = null) {
     const wsService = require('./websocketService');
     // 提前取出 debugCtx，catch 块也能访问
     const debugCtx = context._debugCtx;
     
-    console.log(`[AI Card] callDifyWithContext 开始: cardId=${context.cardId}, boardId=${context.boardId}, prompt=${prompt.substring(0, 50)}`);
+    console.log(`[AI Card] callAIWithContext 开始: cardId=${context.cardId}, boardId=${context.boardId}, prompt=${prompt.substring(0, 50)}`);
 
     try {
 
@@ -906,12 +906,12 @@ class AICardExecutionService {
       return { ...result, resultType: 'text' };
 
     } catch (error) {
-      if (debugCtx) debugCtx.push('error', { stage: 'callDifyWithContext', message: error.message, errorType: error.constructor?.name || 'Error' });
+      if (debugCtx) debugCtx.push('error', { stage: 'callAIWithContext', message: error.message, errorType: error.constructor?.name || 'Error' });
       console.error('AI API 调用失败:', error);
-      throw createAIError.difyAPI(
+      throw createAIError.aiCardExecution(
         `AI API 调用失败: ${error.message}`,
-        error,
-        error.statusCode || 500
+        context.cardId || 'unknown',
+        context.boardId || 'unknown'
       );
     }
   }
