@@ -5,7 +5,7 @@
 
 const express = require('express');
 const router = express.Router();
-const { User, Board, ShareToken, Payment, InviteCode, Feedback } = require('../models');
+const { User, Board, ShareToken, InviteCode, Feedback } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
 const fs = require('fs').promises;
@@ -85,10 +85,6 @@ router.get('/dashboard', adminAuth, async (req, res) => {
             }
         });
 
-        // 支付统计
-        const totalPayments = await Payment.count({ where: { status: 'completed' } });
-        const totalRevenue = await Payment.sum('amount', { where: { status: 'completed' } }) || 0;
-
         res.json({
             success: true,
             data: {
@@ -104,10 +100,6 @@ router.get('/dashboard', adminAuth, async (req, res) => {
                 shares: {
                     total: totalShares,
                     active: activeShares
-                },
-                payments: {
-                    total: totalPayments,
-                    revenue: totalRevenue / 100 // 转换为元
                 }
             }
         });
@@ -158,10 +150,10 @@ router.get('/users', adminAuth, async (req, res) => {
                 u.created_at as "createdAt",
                 u.updated_at as "updatedAt",
                 COUNT(b.id) as board_count,
-                GREATEST(
-                    u.updated_at,
-                    COALESCE(MAX(b.updated_at), u.updated_at)
-                ) as last_active_at
+                CASE WHEN COALESCE(MAX(b.updated_at), u.updated_at) > u.updated_at
+                    THEN MAX(b.updated_at)
+                    ELSE u.updated_at
+                END as last_active_at
             FROM users u
             LEFT JOIN boards b ON b.user_id = u.id
             GROUP BY u.id, u.email, u.is_premium, u.premium_expires_at, 

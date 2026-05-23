@@ -342,13 +342,6 @@ module.exports = (sequelize) => {
       as: 'boards',
       onDelete: 'CASCADE'
     });
-
-    // 一个用户可以有多个支付记录
-    User.hasMany(models.Payment, {
-      foreignKey: 'userId',
-      as: 'payments',
-      onDelete: 'CASCADE'
-    });
   };
 
   return User;

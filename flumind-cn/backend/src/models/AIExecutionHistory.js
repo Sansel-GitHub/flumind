@@ -233,22 +233,30 @@ module.exports = (sequelize) => {
     }));
   };
 
-  // 类方法：获取时间趋势数据
+  // 类方法：获取时间趋势数据（兼容 SQLite 和 PostgreSQL）
   AIExecutionHistory.getTimeTrend = async function(boardId = null, days = 7) {
-    let whereClause = `WHERE created_at >= NOW() - INTERVAL '${days} days'`;
+    const dialect = sequelize.getDialect();
+    const startDate = dialect === 'sqlite'
+      ? `datetime('now', '-${days} days')`
+      : `NOW() - INTERVAL '${days} days'`;
+    const dateFunc = dialect === 'sqlite'
+      ? `date(created_at)`
+      : `DATE(created_at)`;
+
+    let whereClause = `WHERE created_at >= ${startDate}`;
     if (boardId) {
       whereClause += ` AND board_id = :boardId`;
     }
 
     const [results] = await sequelize.query(`
-      SELECT 
-        DATE(created_at) as date,
+      SELECT
+        ${dateFunc} as date,
         COUNT(*) as executions,
         COUNT(CASE WHEN status = 'completed' THEN 1 END) as successful,
         COALESCE(SUM(tokens_used), 0) as tokens_used
-      FROM ai_execution_history 
+      FROM ai_execution_history
       ${whereClause}
-      GROUP BY DATE(created_at) 
+      GROUP BY ${dateFunc}
       ORDER BY date DESC
     `, {
       replacements: { boardId },

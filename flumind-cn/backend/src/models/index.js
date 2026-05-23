@@ -9,7 +9,6 @@ const { sequelize } = require('../config/database');
 const UserModel = require('./User');
 const BoardModel = require('./Board');
 const ShareTokenModel = require('./ShareToken');
-const PaymentModel = require('./Payment');
 const InviteCodeModel = require('./InviteCode');
 const FeedbackModel = require('./Feedback');
 const ReferralRecordModel = require('./ReferralRecord');
@@ -30,7 +29,6 @@ const UserAssetModel = require('./UserAsset');
 const User = UserModel(sequelize);
 const Board = BoardModel(sequelize);
 const ShareToken = ShareTokenModel(sequelize);
-const Payment = PaymentModel(sequelize);
 const InviteCode = InviteCodeModel(sequelize);
 const Feedback = FeedbackModel(sequelize);
 const ReferralRecord = ReferralRecordModel(sequelize);
@@ -51,7 +49,6 @@ const models = {
   User,
   Board,
   ShareToken,
-  Payment,
   InviteCode,
   Feedback,
   ReferralRecord,
