@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邀请好友 - Flumind</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .referral-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .referral-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .referral-header h1 {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .referral-header p {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .referral-link-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .referral-link-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .referral-link-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .referral-link-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .copy-button {
+            padding: 12px 24px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .copy-button:hover {
+            background: #45a049;
+        }
+
+        .copy-button.copied {
+            background: #2196F3;
+        }
+
+        .referral-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .referral-list {
+            margin-top: 30px;
+        }
+
+        .referral-list h3 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .referral-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .referral-item:last-child {
+            border-bottom: none;
+        }
+
+        .referral-email {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .referral-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .referral-reward {
+            font-size: 14px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #666;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-button:hover {
+            color: #333;
+        }
+
+        /* 会员邀请码部分样式 */
+        .member-code-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .member-code-header h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .member-code-header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .member-code-input-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .member-code-input {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .redeem-button {
+            padding: 12px 30px;
+            background: white;
+            color: #f5576c;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .redeem-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .redeem-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .redeem-message {
+            font-size: 14px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .redeem-message.success {
+            background: rgba(76, 175, 80, 0.2);
+            display: block;
+        }
+
+        .redeem-message.error {
+            background: rgba(244, 67, 54, 0.2);
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="referral-container">
+        <a href="index.html" class="back-button">← 返回首页</a>
+        
+        <div class="referral-header">
+            <h1>🎁 邀请好友</h1>
+            <p>每邀请一位新用户注册，获得容量 10MB 永久存储空间</p>
+        </div>
+
+        <div id="error-container"></div>
+
+        <div id="loading" class="loading">
+            加载中...
+        </div>
+
+        <div id="content" style="display: none;">
+            <div class="referral-link-section">
+                <div class="referral-link-label">您的专属邀请链接：</div>
+                <div class="referral-link-box">
+                    <input type="text" id="referralLink" class="referral-link-input" readonly>
+                    <button id="copyButton" class="copy-button">复制链接</button>
+                </div>
+                <div style="font-size: 12px; color: #999;">
+                    分享此链接给好友，好友注册后您将自动获得奖励
+                </div>
+            </div>
+
+            <div class="referral-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalInvites">0</div>
+                    <div class="stat-label">成功邀请人数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRewardStorage">0 MB</div>
+                    <div class="stat-label">累计获得存储</div>
+                </div>
+            </div>
+
+            <!-- 会员邀请码入口 -->
+            <div class="member-code-section">
+                <div class="member-code-header">
+                    <h3>💎 升级为会员</h3>
+                    <p>输入会员邀请码，立即升级为会员（1GB 存储 + 1000 积分/天）</p>
+                </div>
+                <div class="member-code-input-box">
+                    <input type="text" id="memberCodeInput" class="member-code-input" placeholder="请输入会员邀请码">
+                    <button id="redeemButton" class="redeem-button">兑换</button>
+                </div>
+                <div id="redeemMessage" class="redeem-message"></div>
+            </div>
+
+            <div class="referral-list">
+                <h3>邀请记录</h3>
+                <div id="referralListContainer">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        暂无邀请记录
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="api-client.js"></script>
+    <script>
+        // 检查登录状态
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        // 加载邀请数据
+        async function loadReferralData() {
+            try {
+                // 获取邀请码和链接
+                const codeResponse = await apiClient.get('/api/referral/code');
+                if (codeResponse.success) {
+                    document.getElementById('referralLink').value = codeResponse.data.link;
+                }
+
+                // 获取邀请统计
+                const statsResponse = await apiClient.get('/api/referral/stats');
+                if (statsResponse.success) {
+                    const { totalInvites, totalRewardStorage, invites } = statsResponse.data;
+                    
+                    document.getElementById('totalInvites').textContent = totalInvites;
+                    document.getElementById('totalRewardStorage').textContent = `${totalRewardStorage} MB`;
+
+                    // 显示邀请列表
+                    if (invites && invites.length > 0) {
+                        const listHtml = invites.map(invite => `
+                            <div class="referral-item">
+                                <div>
+                                    <div class="referral-email">${invite.inviteeEmail}</div>
+                                    <div class="referral-date">${new Date(invite.registeredAt).toLocaleString('zh-CN')}</div>
+                                </div>
+                                <div class="referral-reward">
+                                    ${invite.rewardGranted ? '+10 MB' : '处理中'}
+                                </div>
+                            </div>
+                        `).join('');
+                        document.getElementById('referralListContainer').innerHTML = listHtml;
+                    }
+                }
+
+                // 显示内容，隐藏加载
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+            } catch (error) {
+                console.error('加载邀请数据失败:', error);
+                document.getElementById('loading').style.display = 'none';
+                showError('加载邀请数据失败，请刷新页面重试');
+            }
+        }
+
+        // 复制链接
+        document.getElementById('copyButton').addEventListener('click', async () => {
+            const linkInput = document.getElementById('referralLink');
+            const button = document.getElementById('copyButton');
+            
+            try {
+                await navigator.clipboard.writeText(linkInput.value);
+                button.textContent = '已复制！';
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.textContent = '复制链接';
+                    button.classList.remove('copied');
+                }, 2000);
+            } catch (error) {
+                // 降级方案
+                linkInput.select();
+                document.execCommand('copy');
+                button.textContent = '已复制！';
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.textContent = '复制链接';
+                    button.classList.remove('copied');
+                }, 2000);
+            }
+        });
+
+        // 显示错误
+        function showError(message) {
+            const errorContainer = document.getElementById('error-container');
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        // 会员邀请码兑换
+        document.getElementById('redeemButton').addEventListener('click', async () => {
+            const codeInput = document.getElementById('memberCodeInput');
+            const button = document.getElementById('redeemButton');
+            const messageDiv = document.getElementById('redeemMessage');
+            const code = codeInput.value.trim();
+
+            if (!code) {
+                messageDiv.textContent = '请输入会员邀请码';
+                messageDiv.className = 'redeem-message error';
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = '兑换中...';
+            messageDiv.style.display = 'none';
+
+            try {
+                const response = await apiClient.post('/api/member/redeem', { code });
+                
+                if (response.success) {
+                    messageDiv.textContent = '🎉 恭喜！您已成功升级为会员！';
+                    messageDiv.className = 'redeem-message success';
+                    codeInput.value = '';
+                    
+                    // 3秒后刷新页面
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 3000);
+                } else {
+                    messageDiv.textContent = response.message || '兑换失败，请检查邀请码是否正确';
+                    messageDiv.className = 'redeem-message error';
+                    button.disabled = false;
+                    button.textContent = '兑换';
+                }
+            } catch (error) {
+                console.error('兑换失败:', error);
+                messageDiv.textContent = error.message || '兑换失败，请稍后重试';
+                messageDiv.className = 'redeem-message error';
+                button.disabled = false;
+                button.textContent = '兑换';
+            }
+        });
+
+        // 支持回车键兑换
+        document.getElementById('memberCodeInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('redeemButton').click();
+            }
+        });
+
+        // 页面加载时执行
+        loadReferralData();
+    </script>
+</body>
+</html>

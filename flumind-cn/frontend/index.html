@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 视口配置：禁用双击缩放，支持触摸操作 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Flumind - 思想永远自由</title>
+    <meta name="description" content="Flumind - 可视化思维导图工具，捕捉灵感，连接思想。">
+    <meta name="keywords" content="思维导图, 脑图, 头脑风暴, 可视化思考, 灵感整理, Flumind">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-192.png">
+    
+    <!-- 主题色 -->
+    <meta name="theme-color" content="#4ade80">
+    
+    <!-- iOS PWA 支持 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Flumind">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <!-- iOS 启动画面 (可选，使用默认图标) -->
+    <link rel="apple-touch-startup-image" href="icons/icon-512.png">
+    
+    <!-- 禁用 iOS 自动检测电话号码 -->
+    <meta name="format-detection" content="telephone=no">
+    <link rel="stylesheet" href="style.css?v=20250322-2">
+
+    <!-- Remix Icon 图标库（本地化） -->
+    <link rel="stylesheet" href="fonts/remixicon.css">
+
+    <style>
+        @font-face {
+            font-family: 'Kaushan Script';
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+            src: url('fonts/KaushanScript-Regular.woff2') format('woff2');
+        }
+    </style>
+
+    <!-- 品牌配置（全局 Logo、口号等） -->
+    <script type="module" src="brand-config.js"></script>
+
+    <!-- 【关键】在页面渲染前设置暗色模式，避免闪烁 -->
+    <script>
+        (function() {
+            var savedPreference = localStorage.getItem('darkMode');
+            // 默认浅色模式：只有用户明确选择深色时才使用深色
+            if (savedPreference === 'true') {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <!-- API 配置（可选：设置后端地址） -->
+    <script>
+        // 国内版后端 API 地址 - 生产环境自动使用相对路径
+        // 不需要手动设置，api-client.js 会自动检测
+    </script>
+</head>
+<body>
+    <!-- 工具栏 -->
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <h1 class="logo"><span class="logo-text">Flumind</span></h1>
+            <span class="hint">N或双击创建 | shift多选与框选 | 右键卡片探索功能 | <a href="https://zhiyubrand.feishu.cn/wiki/FSQGwo0PNin45Ck8v26crdnanRT?from=from_copylink" target="_blank" style="color: inherit; text-decoration: none;">💡快捷键列表</a></span>
+        </div>
+        <div class="toolbar-right">
+            <!-- 保存按钮放在最左边 -->
+            <button class="btn" id="saveCloudBtn" style="display: none;">🎉 保存</button>
+            <div class="toolbar-divider"></div>
+            <div class="organize-dropdown">
+                <button class="btn" id="organizeBtn">辅助整理 <span class="dropdown-arrow">▾</span></button>
+                <div class="organize-menu" id="organizeMenu">
+                    <div class="organize-option" data-mode="physics">
+                        <span class="option-icon">⚡️</span>
+                        <span class="option-text">自动聚合</span>
+                        <span class="option-desc">力导向布局</span>
+                    </div>
+                    <div class="organize-option" data-mode="grid">
+                        <span class="option-icon">📏</span>
+                        <span class="option-text">网格对齐</span>
+                        <span class="option-desc">⌘⇧L / Ctrl⇧L</span>
+                    </div>
+                </div>
+            </div>
+            <button class="btn" id="fitViewBtn">适应视图</button>
+            <button class="btn" id="darkModeBtn">关灯</button>
+            <div class="toolbar-divider"></div>
+            <button class="btn" id="myBoardsBtn">我的</button>
+            <button class="btn" id="exportBtn">📤 导出</button>
+            <button class="btn" id="shareBtn">分享</button>
+            <button class="btn" id="presentBtn">演示</button>
+        </div>
+    </div>
+
+    <!-- 画布容器 -->
+    <div id="canvas-container">
+        <!-- SVG 层：绘制连线 -->
+        <svg id="connections-layer"></svg>
+
+        <!-- 卡片组层：放置卡片组边框 -->
+        <div id="groups-layer"></div>
+
+        <!-- HTML 层：放置卡片 -->
+        <div id="cards-layer"></div>
+
+        <!-- 框选矩形 -->
+        <div id="selection-box" style="display: none;"></div>
+
+        <!-- 画布导览（小地图） -->
+        <div id="canvas-navigator">
+            <div class="navigator-content">
+                <svg id="navigator-svg"></svg>
+                <div id="navigator-viewport"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 卡片模板（隐藏） -->
+    <template id="card-template">
+        <div class="card" data-id="">
+            <div class="card-resize-handle top-left" data-position="top-left"></div>
+            <div class="card-resize-handle top-right" data-position="top-right"></div>
+            <div class="card-resize-handle bottom-left" data-position="bottom-left"></div>
+            <div class="card-resize-handle bottom-right" data-position="bottom-right"></div>
+            <div class="card-header">
+                <span class="card-title"></span>
+            </div>
+            <div class="card-content"></div>
+            <div class="card-image-container" style="display: none;">
+                <img class="card-image" src="" alt="截图">
+            </div>
+            <div class="card-connectors">
+                <div class="connector top" data-position="top"></div>
+                <div class="connector right" data-position="right"></div>
+                <div class="connector bottom" data-position="bottom"></div>
+                <div class="connector left" data-position="left"></div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 卡片组模板（隐藏） -->
+    <template id="group-template">
+        <div class="card-group" data-id="" data-color="blue" data-border-width="medium" data-glow="false">
+            <div class="group-border"></div>
+            <div class="group-label">未命名分组</div>
+        </div>
+    </template>
+
+    <!-- 编辑窗口 -->
+    <div id="edit-modal" class="edit-modal" style="display: none;">
+        <div class="edit-modal-content">
+            <div class="edit-modal-header">
+                <h2>编辑卡片</h2>
+                <span class="esc-hint" id="closeEditModal" style="cursor: pointer;">ESC / ⌘↵</span>
+            </div>
+            <div class="edit-modal-body">
+                <div class="edit-field">
+                    <label>标题</label>
+                    <input type="text" id="edit-title" placeholder="双击/回车编辑" autocomplete="off" data-form-type="other">
+                </div>
+
+                <div class="edit-field">
+                    <label>内容（支持 Markdown）</label>
+                    <textarea id="edit-content" placeholder="输入内容，支持 Markdown 语法..." autocomplete="off" data-form-type="other"></textarea>
+                </div>
+
+                <!-- 截图预览 -->
+                <div class="edit-field" id="edit-image-field" style="display: none;">
+                    <label>📷 截图预览</label>
+                    <div class="edit-image-preview">
+                        <img id="edit-image-preview" src="" alt="截图预览">
+                    </div>
+                </div>
+
+                <!-- AI 输出类型选择 -->
+                <div class="edit-field" id="edit-output-type-field" style="display: none;">
+                    <label>🤖 AI 输出类型</label>
+                    <select id="edit-output-type" class="edit-select">
+                        <option value="auto">🎯 自动判断 - 根据提示词自动选择</option>
+                        <option value="text">📝 文字 - 生成文章、文案、分析</option>
+                        <option value="image">🖼️ 图片 - 生成海报、插画、设计图</option>
+                        <option value="vision">👁️ 图片识别 - 分析图片、提取文字</option>
+                    </select>
+                </div>
+
+                <!-- AI 卡片上游内容 -->
+                <div class="edit-field" id="edit-upstream-field" style="display: none;">
+                    <label>🔗 上游连接内容</label>
+                    <div id="edit-upstream-content" class="edit-upstream-content"></div>
+                </div>
+
+                <div class="edit-field">
+                    <label>卡片颜色</label>
+                    <div class="color-picker" id="color-picker">
+                        <div class="color-option" data-color="default" style="background: white; border: 2px solid #ddd;"></div>
+                        <div class="color-option" data-color="red" style="background: #ffcdd2;"></div>
+                        <div class="color-option" data-color="blue" style="background: #bbdefb;"></div>
+                        <div class="color-option" data-color="green" style="background: #d4edb3;"></div>
+                        <div class="color-option" data-color="yellow" style="background: #fff9c4;"></div>
+                        <div class="color-option" data-color="purple" style="background: #e1bee7;"></div>
+                        <div class="color-option" data-color="lime" style="background: #f2fea1;"></div>
+                        <div class="color-option" data-color="sky" style="background: #cadbfc;"></div>
+                        <div class="color-option" data-color="mint" style="background: #cbfdd9;"></div>
+                        <div class="color-option" data-color="orange" style="background: #fee9b4;"></div>
+                        <div class="color-option" data-color="lavender" style="background: #caf2fc;"></div>
+                        <div class="color-option" data-color="coral" style="background: #ffd3c9;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分割线 -->
+            <div class="edit-modal-divider"></div>
+
+            <div class="edit-modal-footer">
+                <!-- 移除保存/取消按钮和快捷键提示，实现自动保存 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div id="context-menu" class="context-menu" style="display: none;">
+        <div class="context-menu-color-section">
+            <div class="color-picker-inline">
+                <div class="color-option-inline" data-color="default" style="background: white; border: 2px solid #ddd;" title="默认"></div>
+                <div class="color-option-inline" data-color="red" style="background: #ffcdd2;" title="红色"></div>
+                <div class="color-option-inline" data-color="blue" style="background: #bbdefb;" title="蓝色"></div>
+                <div class="color-option-inline" data-color="green" style="background: #d4edb3;" title="绿色"></div>
+                <div class="color-option-inline" data-color="yellow" style="background: #fff9c4;" title="黄色"></div>
+                <div class="color-option-inline" data-color="purple" style="background: #e1bee7;" title="紫色"></div>
+                <div class="color-option-inline" data-color="lime" style="background: #f2fea1;" title="柠檬黄"></div>
+                <div class="color-option-inline" data-color="sky" style="background: #cadbfc;" title="淡蓝色"></div>
+                <div class="color-option-inline" data-color="mint" style="background: #cbfdd9;" title="薄荷绿"></div>
+                <div class="color-option-inline" data-color="orange" style="background: #fee9b4;" title="浅橙色"></div>
+                <div class="color-option-inline" data-color="lavender" style="background: #caf2fc;" title="浅青色"></div>
+                <div class="color-option-inline" data-color="coral" style="background: #ffd3c9;" title="珊瑚粉"></div>
+            </div>
+        </div>
+        <!-- 表情标记选择 -->
+        <div class="context-menu-emoji-section">
+            <div class="emoji-picker-inline">
+                <div class="emoji-option-inline" data-emoji="⭐" title="收藏">⭐</div>
+                <div class="emoji-option-inline" data-emoji="🔴" title="重要">🔴</div>
+                <div class="emoji-option-inline" data-emoji="✅" title="完成">✅</div>
+                <div class="emoji-option-inline" data-emoji="⚡" title="紧急">⚡</div>
+                <div class="emoji-option-inline" data-emoji="💡" title="想法">💡</div>
+                <div class="emoji-option-inline" data-emoji="❓" title="待定">❓</div>
+            </div>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="edit">
+            <span>✏️ 编辑</span>
+            <span class="shortcut">双击</span>
+        </div>
+        <div class="context-menu-item" data-action="duplicate">
+            <span>📋 复制卡片</span>
+            <span class="shortcut">Ctrl+D</span>
+        </div>
+        <div class="context-menu-item" data-action="delete">
+            <span>🗑️ 删除</span>
+            <span class="shortcut">Delete</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="create-ai-card" id="context-create-ai-card" style="display: none;">
+            <span>✨ AI追问</span>
+            <span class="shortcut"></span>
+        </div>
+        <div class="context-menu-item with-icon" data-action="mark-fixed" id="context-mark-fixed" style="display: none;">
+            <span class="menu-icon">🔒</span>
+            <span>标记为固定条件</span>
+        </div>
+        <div class="context-menu-item with-icon" data-action="unmark-fixed" id="context-unmark-fixed" style="display: none;">
+            <span class="menu-icon">🔓</span>
+            <span>取消固定条件</span>
+        </div>
+        <div class="context-menu-item with-icon" data-action="mark-priority" id="context-mark-priority" style="display: none;">
+            <span class="menu-icon">⭐</span>
+            <span>标记为重点信息</span>
+        </div>
+        <div class="context-menu-item with-icon" data-action="unmark-priority" id="context-unmark-priority" style="display: none;">
+            <span class="menu-icon">✨</span>
+            <span>取消重点信息</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="select-connected">
+            <span>🔗 选择所有连接</span>
+            <span class="shortcut">智能</span>
+        </div>
+        <div class="context-menu-item" data-action="select-children">
+            <span>🌳 选择所有子节点</span>
+            <span class="shortcut">向下</span>
+        </div>
+        <div class="context-menu-item" data-action="import-mindmap">
+            <span>🌿 导入思维导图</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="partial-export" id="context-partial-export" style="display: none;">
+            <span>📤 局部导出</span>
+            <span class="shortcut">PNG</span>
+        </div>
+        <div class="context-menu-item" data-action="add-to-asset-library" id="context-add-to-asset">
+            <span>📦 加入资产库</span>
+            <span class="shortcut"></span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="create-group">
+            <span>📦 创建分组</span>
+            <span class="shortcut">Ctrl+G</span>
+        </div>
+        <div class="context-menu-item" data-action="ungroup" style="display: none;">
+            <span>📤 取消分组</span>
+            <span class="shortcut"></span>
+        </div>
+    </div>
+
+    <!-- 卡片组右键菜单 -->
+    <div id="group-context-menu" class="context-menu" style="display: none;">
+        <div class="context-menu-item" data-action="edit-label">
+            <span class="context-menu-icon">✏️</span>
+            <span>编辑标签</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-section-title">颜色</div>
+        <div class="context-menu-colors">
+            <div class="color-option-inline group-color" data-color="blue" style="background: rgba(100, 149, 237, 0.6);" title="蓝色"></div>
+            <div class="color-option-inline group-color" data-color="green" style="background: rgba(76, 175, 80, 0.6);" title="绿色"></div>
+            <div class="color-option-inline group-color" data-color="purple" style="background: rgba(156, 39, 176, 0.6);" title="紫色"></div>
+            <div class="color-option-inline group-color" data-color="orange" style="background: rgba(255, 152, 0, 0.6);" title="橙色"></div>
+            <div class="color-option-inline group-color" data-color="pink" style="background: rgba(233, 30, 99, 0.6);" title="粉色"></div>
+            <div class="color-option-inline group-color" data-color="gray" style="background: rgba(158, 158, 158, 0.6);" title="灰色"></div>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-section-title">边框宽度</div>
+        <div class="context-menu-border-width">
+            <div class="border-width-option" data-width="thin" title="细">━</div>
+            <div class="border-width-option" data-width="medium" title="中">━</div>
+            <div class="border-width-option" data-width="thick" title="粗">━</div>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="ungroup">
+            <span class="context-menu-icon">📤</span>
+            <span>取消分组</span>
+        </div>
+    </div>
+
+    <!-- 画布右键菜单 -->
+    <div id="canvas-context-menu" class="context-menu" style="display: none;">
+        <div class="context-menu-item" data-action="create-card">
+            <span>➕ 创建卡片</span>
+            <span class="shortcut">N</span>
+        </div>
+        <div class="context-menu-item" data-action="create-ai-card-canvas" id="canvas-create-ai-card" style="display: none;">
+            <span>✨ 新建 AI 卡片</span>
+            <span class="shortcut"></span>
+        </div>
+        <div class="context-menu-item" data-action="paste">
+            <span>📋 粘贴</span>
+            <span class="shortcut">Ctrl+V</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="organize-physics">
+            <span>⚡️ 自动聚合</span>
+            <span class="shortcut">力导向布局</span>
+        </div>
+        <div class="context-menu-item" data-action="organize-grid">
+            <span>📏 网格对齐</span>
+            <span class="shortcut">Ctrl+Shift+L</span>
+        </div>
+        <div class="context-menu-item" data-action="fit-view">
+            <span>🔍 适应画面</span>
+            <span class="shortcut">Ctrl+0</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="toggle-dark-mode">
+            <span id="canvas-dark-mode-text">🌙 关灯</span>
+            <span class="shortcut"></span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="select-all">
+            <span>✅ 全选</span>
+            <span class="shortcut">Ctrl+A</span>
+        </div>
+    </div>
+
+    <!-- 登录模态框 -->
+    <div id="auth-modal" class="auth-modal" style="display: none;">
+        <div class="auth-modal-backdrop"></div>
+        <div class="auth-modal-content">
+            <!-- 品牌区域 -->
+            <div class="auth-brand">
+                <div class="auth-brand-logo">Flumind</div>
+                <p class="auth-brand-subtitle">思想永远自由</p>
+            </div>
+            
+            <!-- 关闭按钮 -->
+            <button class="auth-modal-close" id="closeAuthModal">×</button>
+            
+            <!-- 表单区域 -->
+            <div class="auth-form-container">
+                <!-- 状态提示 -->
+                <div id="authStatus" class="auth-status-message"></div>
+                
+                <!-- 邮箱输入框 -->
+                <div class="auth-input-group">
+                    <span class="auth-input-icon">📧</span>
+                    <input type="email" id="authEmail" class="auth-input" placeholder="请输入邮箱">
+                </div>
+                
+                <!-- 密码输入框 -->
+                <div class="auth-input-group">
+                    <span class="auth-input-icon">🔒</span>
+                    <input type="password" id="authPassword" class="auth-input" placeholder="请输入密码（至少6位）">
+                    <button type="button" class="auth-password-toggle" id="togglePassword" title="显示/隐藏密码">
+                        <span class="toggle-icon">👁️</span>
+                    </button>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="auth-actions">
+                    <button class="auth-btn-primary" id="signInBtn">
+                        <span class="btn-text">登录</span>
+                        <span class="btn-loading" style="display: none;"></span>
+                    </button>
+                    <button class="auth-btn-secondary" id="signUpBtn">
+                        <span class="btn-text">注册账号</span>
+                        <span class="btn-loading" style="display: none;"></span>
+                    </button>
+                </div>
+                
+                <!-- 提示信息 -->
+                <p class="auth-hint-text">
+                    新用户？点击"注册账号"开始使用
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 升级会员模态框 -->
+    <div id="upgrade-modal" class="upgrade-modal" style="display: none;">
+        <div class="upgrade-modal-backdrop"></div>
+        <div class="upgrade-modal-content">
+            <button class="upgrade-modal-close" id="closeUpgradeModal">×</button>
+            
+            <div class="upgrade-header">
+                <div class="upgrade-icon">👑</div>
+                <h2>升级到体验版</h2>
+                <p class="current-board-count">支持开发者，让 Flumind 更好</p>
+            </div>
+
+            <div class="upgrade-benefits">
+                <div class="benefits-grid">
+                    <span class="benefit-item">✅ 无限白板（免费版也是无限）</span>
+                    <span class="benefit-item">✅ 云端同步（免费版也有）</span>
+                    <span class="benefit-item">✅ 高清导出（免费版也有，但左上角有 logo）</span>
+                </div>
+                <p style="margin-top: 16px; color: #666; font-size: 14px; text-align: center;">
+                    Flumind 对功能开发很克制<br>
+                    更多是帮助我们思考、交流和展示
+                </p>
+            </div>
+
+            <!-- 邀请码区域 -->
+            <div class="invite-code-section">
+                <div class="invite-code-title">🎫 使用邀请码体验更多功能</div>
+                <div class="invite-code-input-group">
+                    <input type="text" 
+                           id="inviteCodeInput" 
+                           placeholder="输入8位邀请码" 
+                           class="invite-code-input"
+                           maxlength="8"
+                           style="text-transform: uppercase;">
+                    <button id="redeemCodeBtn" class="btn-redeem">兑换</button>
+                </div>
+                <div id="inviteCodeStatus" class="invite-code-status"></div>
+                <p class="invite-code-hint">邀请码可以从社区获取</p>
+            </div>
+        </div>
+    </div>
+    <div id="share-modal" class="share-modal" style="display: none;">
+        <div class="share-modal-backdrop"></div>
+        <div class="share-modal-content">
+            <button class="share-modal-close" id="closeShareModal">×</button>
+            
+            <div class="share-header">
+                <div class="share-icon">🔗</div>
+                <h2>分享白板</h2>
+                <p>生成只读链接分享给他人</p>
+            </div>
+
+            <div class="share-generate">
+                <button class="btn btn-primary" id="generateShareBtn" style="width: 100%;">
+                    ✨ 生成分享链接
+                </button>
+            </div>
+
+            <div class="share-list-section">
+                <h3>已有分享链接</h3>
+                <div id="sharesList" class="shares-list">
+                    <div class="empty-shares">暂无分享链接</div>
+                </div>
+            </div>
+
+            <div class="share-footer">
+                <p>⚠️ 分享链接为只读模式，他人无法编辑您的白板</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 我的白板侧边栏 -->
+    <div id="boards-sidebar" class="boards-sidebar" style="display: none;">
+        <div class="sidebar-content">
+            <div class="sidebar-header">
+                <h2>我的</h2>
+                <div class="header-right">
+                    <span class="esc-hint">ESC</span>
+                </div>
+            </div>
+            <div class="sidebar-body">
+                <!-- 登录前显示 -->
+                <div class="user-info-guest" id="userInfoGuest">
+                    <div class="sidebar-logo">Flumind</div>
+                    <div class="sidebar-slogan">思想永远自由</div>
+                    <div class="guest-message">登录以同步和备份您的白板</div>
+                    <button class="btn btn-primary" id="sidebarLoginBtn" style="width: 100%;">🔐 登录</button>
+                    <button class="btn btn-feedback" id="feedbackBtnGuest" style="width: 100%; margin-top: 12px;">💬 反馈</button>
+                </div>
+
+                <!-- 登录后显示 -->
+                <div class="user-info-logged" id="userInfoLogged" style="display: none;">
+                    <!-- 新建白板按钮 -->
+                    <div class="sidebar-actions">
+                        <button class="btn btn-primary" id="newBoardBtn" style="width: 100%;">+ 新建白板</button>
+                    </div>
+
+                    <div class="sidebar-divider"></div>
+
+                    <!-- 白板列表 -->
+                    <div id="boardsList" class="boards-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+
+                    <div class="sidebar-divider"></div>
+
+                    <!-- 用户信息和退出登录（置底） -->
+                    <div class="user-section-bottom">
+                        <div class="user-email" id="userEmailDisplay"></div>
+                        <!-- 会员状态加载中占位符 -->
+                        <div class="membership-loading" id="membershipLoading" style="opacity: 0.5;">
+                            <div class="membership-badge" style="background: #3a3f4b;">加载中...</div>
+                        </div>
+                        <!-- 免费用户徽章 -->
+                        <div class="membership-badge free" id="membershipBadge" data-action="show-upgrade-prompt" style="cursor: pointer; display: none;">免费版</div>
+                        
+                        <!-- 积分显示 -->
+                        <div id="creditsSection" class="credits-section" style="display: none;">
+                            <div class="credits-header">
+                                <span class="credits-label">⚡ 今日积分</span>
+                                <span class="credits-text" id="creditsText">100 / 100</span>
+                            </div>
+                            <div class="credits-progress-bar">
+                                <div class="credits-progress-fill" id="creditsProgressFill" style="width: 100%;"></div>
+                            </div>
+                            <div class="credits-tip">用于 AI 功能，每日重置</div>
+                        </div>
+                        
+                        <!-- 存储使用量显示 -->
+                        <div id="storageUsageSection" class="storage-usage-section" style="display: none;">
+                            <div class="storage-usage-header">
+                                <span class="storage-label">💾 存储空间</span>
+                                <span class="storage-text" id="storageUsageText">0 MB / 50 MB</span>
+                            </div>
+                            <div class="storage-progress-bar">
+                                <div class="storage-progress-fill" id="storageProgressFill" style="width: 0%;"></div>
+                            </div>
+                            <div class="storage-percentage" id="storagePercentage">0%</div>
+                        </div>
+                        
+                        <!-- 会员状态显示 -->
+                        <div id="userInviteSection" class="user-invite-section" style="display: none;">
+                            <div class="member-status-header">
+                                <span class="member-title">👑 体验版</span>
+                                <span class="member-expires" id="memberExpiresDate">到期: --</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 邀请按钮 -->
+                        <button class="btn btn-invite" id="inviteBtn" style="width: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">🎁 参与推广</button>
+                        
+                        <!-- 升级按钮 -->
+                        <button class="btn btn-upgrade" id="upgradeBtn" style="width: 100%; display: none;">👑 升级</button>
+                        <button class="btn btn-feedback" id="feedbackBtn" style="width: 100%;">💬 反馈</button>
+                        <button class="btn btn-outline" id="sidebarLogoutBtn" style="width: 100%;">🚪 退出登录</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div id="toast" class="toast" style="display: none;"></div>
+
+    <!-- 邀请裂变弹窗 -->
+    <div id="referral-modal" class="referral-modal" style="display: none;">
+        <div class="referral-modal-backdrop"></div>
+        <div class="referral-modal-content">
+            <button class="referral-modal-close" id="closeReferralModal">×</button>
+            
+            <div class="referral-layout">
+                <!-- 左侧：海报 -->
+                <div class="referral-poster-side">
+                    <div class="poster-container">
+                        <img src="images/referral-poster.png" alt="推广海报" id="referralPosterImg">
+                    </div>
+                    <button id="downloadPosterBtn" class="btn-download-poster">⬇️ 下载海报</button>
+                </div>
+
+                <!-- 右侧：内容 -->
+                <div class="referral-content-side">
+                    <div class="referral-header">
+                        <div class="referral-icon">🎁</div>
+                        <h2>参与推广</h2>
+                        <p>每邀请一位新用户注册<br>获得容量 10MB 永久存储空间</p>
+                    </div>
+
+                    <div class="referral-link-section">
+                        <label>您的专属邀请链接</label>
+                        <div class="referral-link-input-group">
+                            <input type="text" id="referralLinkInput" class="referral-link-input" readonly>
+                            <button id="copyReferralLinkBtn" class="btn-copy">📋</button>
+                        </div>
+                    </div>
+
+                    <div class="referral-stats-section">
+                        <div class="referral-stats-grid">
+                            <div class="referral-stat-card">
+                                <div class="stat-value" id="totalInvites">0</div>
+                                <div class="stat-label">累计邀请</div>
+                            </div>
+                            <div class="referral-stat-card">
+                                <div class="stat-value" id="rewardDays">0</div>
+                                <div class="stat-label">获得容量</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 反馈模态框 -->
+    <div id="feedback-modal" class="feedback-modal" style="display: none;">
+        <div class="feedback-modal-backdrop"></div>
+        <div class="feedback-modal-content">
+            <div class="feedback-modal-header">
+                <h2>💬 反馈</h2>
+                <button class="feedback-modal-close" id="closeFeedbackModal">×</button>
+            </div>
+            <div class="feedback-modal-body">
+                <!-- 反馈类型选择 -->
+                <div class="feedback-type-group">
+                    <label class="feedback-type-option">
+                        <input type="radio" name="feedbackType" value="bug" checked>
+                        <span class="type-label">🐛 问题反馈</span>
+                    </label>
+                    <label class="feedback-type-option">
+                        <input type="radio" name="feedbackType" value="feature">
+                        <span class="type-label">💡 功能建议</span>
+                    </label>
+                    <label class="feedback-type-option">
+                        <input type="radio" name="feedbackType" value="general">
+                        <span class="type-label">📝 其他反馈</span>
+                    </label>
+                </div>
+                
+                <!-- 反馈内容 -->
+                <textarea id="feedbackContent" class="feedback-textarea" 
+                    placeholder="请描述您的问题或建议（至少10个字符）..." 
+                    minlength="10" required></textarea>
+                <div class="feedback-char-count">
+                    <span id="feedbackCharCount">0</span>/10 字符（最少）
+                </div>
+                
+                <!-- 联系方式（可选） -->
+                <input type="email" id="feedbackContact" class="feedback-input" 
+                    placeholder="邮箱（可选，用于后续联系）">
+            </div>
+            <div class="feedback-modal-footer">
+                <button class="btn" id="cancelFeedback">取消</button>
+                <button class="btn btn-primary" id="submitFeedback" disabled>提交</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入思维导图模态框 -->
+    <div id="import-mindmap-modal" class="import-modal" style="display: none;">
+        <div class="import-modal-backdrop"></div>
+        <div class="import-modal-content">
+            <div class="import-modal-header">
+                <h2>🌿 从"<span id="import-root-name">卡片</span>"导入思维导图</h2>
+                <button class="import-modal-close" id="closeImportModal">×</button>
+            </div>
+            <div class="import-modal-body">
+                <textarea id="import-text" class="import-textarea" placeholder="输入以下任意格式的文本：
+
+缩进格式：
+节点 1
+  子节点 1.1
+  子节点 1.2
+    孙节点 1.2.1
+
+Markdown 格式：
+# 标题 1
+## 标题 2
+### 标题 3
+
+列表格式：
+- 项目 1
+  - 子项目 1.1
+  - 子项目 1.2"></textarea>
+                <div class="import-preview">
+                    <span id="import-node-count">0 个节点</span>
+                    <span class="import-preview-divider">|</span>
+                    <span id="import-depth-count">0 层深度</span>
+                </div>
+            </div>
+            <div class="import-modal-footer">
+                <button class="btn" id="cancelImport">取消</button>
+                <button class="btn btn-primary" id="confirmImport" disabled>生成思维导图</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 追问对话框 -->
+    <div id="ai-expansion-modal" class="ai-expansion-modal" style="display: none;">
+        <div class="ai-expansion-modal-backdrop"></div>
+        <div class="ai-expansion-modal-content">
+            <!-- 关闭按钮 -->
+            <button class="ai-expansion-modal-close" id="closeAIExpansionModal">×</button>
+            
+            <!-- 对话框头部 -->
+            <div class="ai-expansion-header">
+                <div class="ai-expansion-icon">🤖</div>
+                <h2>AI 追问</h2>
+                <p class="ai-expansion-subtitle">深度探索当前节点</p>
+            </div>
+
+            <!-- 当前节点信息 -->
+            <div class="ai-expansion-node-info">
+                <div class="node-info-label">当前节点</div>
+                <div class="node-info-title" id="aiExpansionNodeTitle">节点标题</div>
+                <div class="node-info-content" id="aiExpansionNodeContent">节点内容摘要...</div>
+            </div>
+
+            <!-- 追问输入区域 -->
+            <div class="ai-expansion-input-section">
+                <label for="aiExpansionQuestion">您想了解什么？</label>
+                <textarea 
+                    id="aiExpansionQuestion" 
+                    class="ai-expansion-textarea"
+                    placeholder="例如：详细解释这个概念的应用场景..."
+                    rows="4"
+                    maxlength="500"
+                ></textarea>
+                <div class="ai-expansion-char-count">
+                    <span id="aiExpansionCharCount">0</span> / 500 字符
+                    <span id="aiExpansionCharWarning" class="char-warning" style="display: none;">⚠️ 已达到字符上限</span>
+                </div>
+            </div>
+
+            <!-- 输出格式选择 -->
+            <div class="ai-expansion-format-section">
+                <label>输出格式</label>
+                <div class="format-options">
+                    <label class="format-option">
+                        <input type="radio" name="outputFormat" value="mindmap" checked>
+                        <span class="format-icon">🌳</span>
+                        <span class="format-label">思维导图</span>
+                        <span class="format-desc">生成子节点</span>
+                    </label>
+                    <label class="format-option">
+                        <input type="radio" name="outputFormat" value="text">
+                        <span class="format-icon">📝</span>
+                        <span class="format-label">纯文本</span>
+                        <span class="format-desc">详细说明</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 加载状态 -->
+            <div class="ai-expansion-loading" id="aiExpansionLoading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">AI 正在思考...</p>
+            </div>
+
+            <!-- 错误提示 -->
+            <div class="ai-expansion-error" id="aiExpansionError" style="display: none;">
+                <span class="error-icon">⚠️</span>
+                <span class="error-message"></span>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="ai-expansion-footer">
+                <button class="btn btn-secondary" id="cancelAIExpansion">取消</button>
+                <button class="btn btn-primary" id="generateAIExpansion" disabled>
+                    <span class="btn-text">生成</span>
+                    <span class="btn-loading" style="display: none;">
+                        <span class="loading-spinner-small"></span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知系统 -->
+    <script type="module" src="notification-system.js"></script>
+    
+    <!-- AI 错误处理器 -->
+    <script type="module" src="ai-error-handler.js"></script>
+    
+    <!-- AI 加载状态管理器 -->
+    <script type="module" src="ai-loading-manager.js"></script>
+    
+    <!-- AI 功能集成 -->
+    <script type="module" src="ai-integration.js"></script>
+
+    <!-- API 客户端（替代 Supabase 集成） -->
+    <script type="module" src="api-client.js"></script>
+
+    <!-- 提示词资产库 -->
+    <script type="module" src="prompt-asset-library.js?v=20250322-2"></script>
+
+    <!-- ES6 模块入口 -->
+    <script type="module" src="app.js?v=20250328-5"></script>
+
+    <!-- WebSocket 管理器 -->
+    <script type="module" src="websocket-manager.js?v=20250314-1"></script>
+
+    <!-- AI 调试面板 -->
+    <script type="module" src="ai-debug-panel.js"></script>
+
+    <!-- 测试文件（开发环境）- 已禁用，测试文件不存在 -->
+    <!-- <script src="tests/grid-alignment.test.js"></script>
+    <script src="tests/smart-bezier.test.js"></script>
+    <script src="tests/keyboard-direction-keys.test.js"></script> -->
+</body>
+</html>

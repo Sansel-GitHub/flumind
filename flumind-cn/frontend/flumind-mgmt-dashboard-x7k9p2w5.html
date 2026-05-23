@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Flumind 管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+        .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .login-box { background: #16213e; padding: 40px; border-radius: 12px; width: 100%; max-width: 400px; }
+        .login-box h1 { margin-bottom: 30px; text-align: center; }
+        .login-box input { width: 100%; padding: 12px 16px; margin-bottom: 16px; border: 1px solid #333; border-radius: 8px; background: #0f0f23; color: #fff; font-size: 16px; }
+        .login-box button { width: 100%; padding: 14px; background: #4CAF50; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+        .login-box button:hover { background: #45a049; }
+        .dashboard { display: none; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h1 { font-size: 24px; }
+        .logout-btn { padding: 8px 16px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #16213e; padding: 24px; border-radius: 12px; }
+        .stat-card h3 { color: #888; font-size: 14px; margin-bottom: 8px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; }
+        .stat-card .sub { color: #666; font-size: 12px; margin-top: 4px; }
+        .section { background: #16213e; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .section h2 { margin-bottom: 20px; font-size: 18px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .section-header h2 { margin-bottom: 0; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { color: #888; font-weight: 500; }
+        
+        /* 可排序列标题样式 */
+        .sortable {
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .sortable:hover {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4CAF50;
+        }
+        
+        .sortable.active {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .sort-icon {
+            font-size: 12px;
+            color: #666;
+            margin-left: 4px;
+            display: inline-block;
+            transition: color 0.2s ease;
+        }
+        
+        .sortable:hover .sort-icon {
+            color: #4CAF50;
+        }
+        
+        .sortable.active .sort-icon {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        /* 最后活跃时间颜色标记 */
+        .last-active-recent {
+            color: #27ae60;
+        }
+        
+        .last-active-old {
+            color: #888;
+        }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; background: #0f0f23; border: none; border-radius: 8px; color: #888; cursor: pointer; }
+        .tab.active { background: #4CAF50; color: white; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .badge-premium { background: #f39c12; color: #000; }
+        .badge-free { background: #333; color: #888; }
+        .badge-month { background: #3498db; color: white; }
+        .badge-year { background: #9b59b6; color: white; }
+        .badge-used { background: #27ae60; color: white; }
+        .badge-unused { background: #95a5a6; color: white; }
+        .btn-sm { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 4px; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+        .file-item { background: #0f0f23; border-radius: 8px; overflow: hidden; }
+        .file-item img { width: 100%; height: 120px; object-fit: cover; }
+        .file-item .info { padding: 8px; font-size: 12px; color: #888; }
+        .generate-form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .generate-form select, .generate-form input { padding: 10px 14px; border: 1px solid #333; border-radius: 6px; background: #0f0f23; color: #fff; font-size: 14px; }
+        .generate-form input { width: 80px; }
+        .generate-form button { padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .invite-stats { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .invite-stat { background: #0f0f23; padding: 12px 20px; border-radius: 8px; }
+        .invite-stat .label { color: #888; font-size: 12px; }
+        .invite-stat .value { font-size: 20px; font-weight: bold; margin-top: 4px; }
+        .copy-toast { position: fixed; top: 20px; right: 20px; background: #27ae60; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; animation: fadeInOut 2s ease-in-out; }
+        @keyframes fadeInOut { 0% { opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+        .user-detail-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .user-detail-content { background: #16213e; border-radius: 12px; padding: 30px; max-width: 800px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .user-detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .user-detail-close { background: #e74c3c; color: white; border: none; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+        .user-boards-list { margin-top: 20px; }
+        .user-board-item { background: #0f0f23; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .user-board-item h4 { margin-bottom: 8px; color: #4CAF50; }
+        .user-board-stats { display: flex; gap: 15px; font-size: 12px; color: #888; }
+        .grouped-boards { margin-top: 20px; }
+        .user-group { background: #0f0f23; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+        .user-group-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333; cursor: pointer; }
+        .user-group-header:hover { background: rgba(255,255,255,0.05); }
+        .user-group-info { display: flex; align-items: center; gap: 12px; }
+        .user-group-email { font-weight: bold; color: #4CAF50; }
+        .user-group-stats { display: flex; gap: 12px; font-size: 12px; color: #888; }
+        .user-group-boards { margin-top: 12px; display: none; }
+        .user-group-boards.show { display: block; }
+        .user-group-board { background: #1a1a2e; padding: 10px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .user-group-board-title { color: #eee; }
+        .user-group-board-time { font-size: 11px; color: #666; }
+        
+        /* AI 提示词管理样式 */
+        .ai-prompts-layout { display: grid; grid-template-columns: 250px 1fr; gap: 20px; min-height: 600px; }
+        .ai-scenarios-panel { background: #0f0f23; border-radius: 8px; padding: 20px; height: fit-content; }
+        .ai-scenarios-panel h3 { font-size: 16px; color: #eee; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #4CAF50; }
+        .scenario-btn { display: block; width: 100%; padding: 12px 15px; margin-bottom: 8px; background: #1a1a2e; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-size: 14px; color: #888; text-align: left; transition: all 0.2s; }
+        .scenario-btn:hover { background: #16213e; border-color: #4CAF50; color: #4CAF50; }
+        .scenario-btn.active { background: #4CAF50; border-color: #4CAF50; color: white; font-weight: 500; }
+        .ai-editor-panel { background: #0f0f23; border-radius: 8px; padding: 30px; }
+        .ai-editor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #333; }
+        .ai-editor-header h3 { font-size: 18px; color: #eee; }
+        .version-info { font-size: 12px; color: #888; }
+        .dimensions-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 30px; }
+        .dimension-tag { padding: 5px 12px; background: #16213e; color: #4CAF50; border-radius: 4px; font-size: 13px; border: 1px solid #333; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #888; font-weight: 500; }
+        .form-group textarea { width: 100%; padding: 15px; border: 1px solid #333; border-radius: 6px; background: #1a1a2e; color: #eee; resize: vertical; transition: border-color 0.2s; }
+        .form-group textarea:focus { outline: none; border-color: #4CAF50; }
+        
+        @media screen and (max-width: 1024px) {
+            .ai-prompts-layout { grid-template-columns: 1fr; }
+            .ai-scenarios-panel { margin-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <h1>🔐 管理后台</h1>
+            <input type="password" id="adminPassword" placeholder="输入管理员密码">
+            <button onclick="login()">登录</button>
+            <p id="loginError" style="color: #e74c3c; margin-top: 10px; text-align: center;"></p>
+        </div>
+    </div>
+    <div class="dashboard" id="dashboard">
+        <div class="header">
+            <h1>📊 Flumind 管理后台</h1>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><h3>总用户数</h3><div class="value" id="totalUsers">-</div><div class="sub">今日新增: <span id="todayUsers">-</span></div></div>
+            <div class="stat-card"><h3>会员用户</h3><div class="value" id="premiumUsers">-</div></div>
+            <div class="stat-card"><h3>总白板数</h3><div class="value" id="totalBoards">-</div><div class="sub">今日新增: <span id="todayBoards">-</span></div></div>
+            <div class="stat-card"><h3>邀请码</h3><div class="value" id="totalInviteCodes">-</div><div class="sub">已使用: <span id="usedInviteCodes">-</span></div></div>
+            <div class="stat-card"><h3>总收入</h3><div class="value">¥<span id="totalRevenue">-</span></div></div>
+            <div class="stat-card"><h3>☁️ 云存储</h3><div class="value" id="totalStorage">-</div><div class="sub">七牛云 CDN</div></div>
+        </div>
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('users')">用户管理</button>
+            <button class="tab" onclick="showTab('boards')">白板管理</button>
+            <button class="tab" onclick="showTab('invites')">邀请码管理</button>
+            <button class="tab" onclick="showTab('referrals')">推荐管理</button>
+            <button class="tab" onclick="showTab('feedbacks')">反馈管理</button>
+            <button class="tab" onclick="showTab('files')">上传文件</button>
+            <button class="tab" onclick="showTab('ai-prompts')">AI 提示词</button>
+            <button class="tab" onclick="showTab('system-config')">⚙️ 系统配置</button>
+        </div>
+        <div class="section" id="usersSection">
+            <div class="section-header">
+                <h2>用户列表</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-sm btn-success" onclick="exportUsers()" id="exportUsersBtn" style="display: none;">📥 导出用户数据</button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>邮箱</th>
+                        <th>状态</th>
+                        <th class="sortable" data-sort="storageUsed">存储用量 <span class="sort-icon">↕</span></th>
+                        <th class="sortable" data-sort="boardCount">白板数 <span class="sort-icon">↕</span></th>
+                        <th class="sortable" data-sort="lastActiveAt">最后活跃时间 <span class="sort-icon">↕</span></th>
+                        <th class="sortable" data-sort="createdAt">注册时间 <span class="sort-icon">↕</span></th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+        <div class="section" id="boardsSection" style="display: none;">
+            <div class="section-header">
+                <h2>白板列表</h2>
+                <div style="display: flex; gap: 10px;">
+                    <select id="boardViewMode" onchange="loadBoards()" style="padding: 8px 12px; border-radius: 6px; background: #0f0f23; color: #fff; border: 1px solid #333;">
+                        <option value="all">全部白板</option>
+                        <option value="grouped">按用户分组</option>
+                    </select>
+                    <button class="btn-sm btn-success" onclick="showImportModal()" id="importBoardBtn" style="display: none;">📤 导入白板</button>
+                    <button class="btn-sm btn-success" onclick="exportBoards()" id="exportBoardsBtn" style="display: none;">📥 导出白板数据</button>
+                </div>
+            </div>
+            <div id="boardsTableContainer">
+                <table><thead><tr><th>标题</th><th>所属用户</th><th>创建时间</th><th>更新时间</th></tr></thead><tbody id="boardsTable"></tbody></table>
+            </div>
+        </div>
+        <div class="section" id="invitesSection" style="display: none;">
+            <h2>🎫 邀请码管理</h2>
+            <div class="generate-form">
+                <select id="inviteType"><option value="month">一个月会员</option><option value="year">一年会员</option></select>
+                <input type="number" id="inviteCount" value="1" min="1" max="100">
+                <button onclick="generateInviteCodes()">生成邀请码</button>
+            </div>
+            <div class="invite-stats" id="inviteStats"></div>
+            <table><thead><tr><th>邀请码</th><th>类型</th><th>状态</th><th>使用者</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="invitesTable"></tbody></table>
+        </div>
+        <div class="section" id="referralsSection" style="display: none;">
+            <h2>🎁 推荐管理</h2>
+            <div class="invite-stats" id="referralStats"></div>
+            <table><thead><tr><th>邀请人</th><th>被邀请人</th><th>奖励天数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead><tbody id="referralsTable"></tbody></table>
+        </div>
+        <div class="section" id="filesSection" style="display: none;">
+            <h2>上传文件 (<span id="fileCount">0</span>)</h2>
+            <div class="file-grid" id="fileGrid"></div>
+        </div>
+        <div class="section" id="feedbacksSection" style="display: none;">
+            <h2>💬 反馈管理</h2>
+            <div class="invite-stats" id="feedbackStats"></div>
+            <div class="generate-form">
+                <select id="feedbackStatusFilter" onchange="loadFeedbacks()">
+                    <option value="">全部状态</option>
+                    <option value="pending">待处理</option>
+                    <option value="processing">处理中</option>
+                    <option value="resolved">已解决</option>
+                    <option value="closed">已关闭</option>
+                </select>
+                <select id="feedbackTypeFilter" onchange="loadFeedbacks()">
+                    <option value="">全部类型</option>
+                    <option value="bug">问题反馈</option>
+                    <option value="feature">功能建议</option>
+                    <option value="general">其他</option>
+                </select>
+            </div>
+            <table><thead><tr><th>类型</th><th>内容</th><th>用户</th><th>联系方式</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody id="feedbacksTable"></tbody></table>
+        </div>
+        
+        <!-- AI 提示词管理 -->
+        <div class="section" id="aiPromptsSection" style="display: none;">
+            <div class="section-header">
+                <h2>🤖 AI 提示词管理</h2>
+                <button class="btn-sm btn-success" onclick="showApiConfig()">🔧 API 配置</button>
+            </div>
+            
+            <div class="ai-prompts-layout">
+                <!-- 场景列表 -->
+                <div class="ai-scenarios-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #4CAF50;">
+                        <h3 style="margin: 0;">场景列表</h3>
+                        <button onclick="showAddScenarioModal()" style="padding: 6px 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">+ 新增</button>
+                    </div>
+                    <div id="ai-scenarios-list">
+                        <!-- 动态加载 -->
+                    </div>
+                </div>
+                
+                <!-- 编辑器区域 -->
+                <div class="ai-editor-panel">
+                    <div class="ai-editor-header">
+                        <h3 id="ai-scenario-title">选择一个场景</h3>
+                        <span class="version-info" id="ai-version-info"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>系统提示词</label>
+                        <textarea id="ai-prompt-editor" placeholder="请输入系统提示词..." style="min-height: 400px; font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; line-height: 1.6;"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>框架维度</label>
+                        <div id="ai-dimensions-list" class="dimensions-list">
+                            <!-- 动态显示 -->
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>控制参数 <span style="font-size: 12px; color: #888; font-weight: normal;">(可选，用于精细控制生成质量)</span></label>
+                        <div id="ai-parameters-editor" style="background: #0f0f23; padding: 15px; border-radius: 6px; border: 1px solid #333;">
+                            <!-- 动态加载参数配置 -->
+                        </div>
+                    </div>
+                    
+                    <div class="button-group" style="display: flex; gap: 12px; margin-top: 20px;">
+                        <button class="btn-sm btn-success" onclick="saveAIPrompt()">保存配置</button>
+                        <button class="btn-sm btn-success" onclick="testAIPrompt()" style="background: #67c23a;">测试生成</button>
+                        <button class="btn-sm" onclick="resetAIPrompt()" style="background: #333; color: #eee;">重置</button>
+                    </div>
+                    
+                    <!-- 测试结果显示区域 -->
+                    <div id="ai-test-result-panel" style="display: none; margin-top: 30px; padding: 20px; background: #0f0f23; border-radius: 8px; border: 1px solid #333;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h4 style="font-size: 16px; color: #eee;">测试结果</h4>
+                            <button onclick="closeAITestResult()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #888;">×</button>
+                        </div>
+                        <div id="ai-test-result-content">
+                            <!-- 动态内容 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统配置 -->
+        <div class="section" id="systemConfigSection" style="display: none;">
+            <h2>⚙️ 系统配置</h2>
+            
+            <!-- 首页提示文本 -->
+            <div style="background: #0f0f23; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="margin-bottom: 15px;">💬 首页提示文本</h3>
+                <p style="color: #888; font-size: 14px; margin-bottom: 15px;">
+                    工具栏上显示的快捷键提示文本。
+                </p>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">提示文本：</label>
+                    <input type="text" id="hintText" placeholder="N或双击创建 | shift多选与框选 | 右键卡片探索功能" style="width: 100%; padding: 12px; background: #1a1a2e; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">快捷键文档链接：</label>
+                    <input type="text" id="hintLink" placeholder="https://..." style="width: 100%; padding: 12px; background: #1a1a2e; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-sm btn-success" onclick="saveHintText()">💾 保存提示文本</button>
+                    <button class="btn-sm" onclick="loadHintText()" style="background: #333; color: #eee;">🔄 重新加载</button>
+                </div>
+            </div>
+            
+            <!-- 推广海报 -->
+            <div style="background: #0f0f23; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="margin-bottom: 15px;">🎨 推广海报</h3>
+                <p style="color: #888; font-size: 14px; margin-bottom: 15px;">
+                    用户在"参与推广"弹窗中看到的海报图片。建议尺寸：800x1200px 或类似竖版比例。
+                </p>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">当前海报预览：</label>
+                    <div id="posterPreview" style="padding: 10px; background: #1a1a2e; border-radius: 6px; text-align: center;">
+                        <img id="posterImage" src="" alt="推广海报" style="max-width: 200px; max-height: 300px; border-radius: 6px; display: none;">
+                        <div id="posterPlaceholder" style="color: #666;">加载中...</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">上传新海报：</label>
+                    <input type="file" id="posterFile" accept="image/*" style="display: block; padding: 10px; background: #1a1a2e; border: 1px solid #333; border-radius: 6px; color: #fff; width: 100%;">
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-sm btn-success" onclick="uploadPoster()">📤 上传并保存</button>
+                    <button class="btn-sm" onclick="downloadPoster()" style="background: #3498db; color: white;">📥 下载当前海报</button>
+                </div>
+            </div>
+            
+            <!-- 打赏二维码 -->
+            <div style="background: #0f0f23; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="margin-bottom: 15px;">🎉 打赏二维码</h3>
+                <p style="color: #888; font-size: 14px; margin-bottom: 15px;">
+                    用户在"打赏作者"弹窗中看到的微信收款二维码。建议尺寸：300x300px 或 500x500px 方形图片。
+                </p>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">当前二维码预览：</label>
+                    <div id="qrcodePreview" style="padding: 10px; background: #1a1a2e; border-radius: 6px; text-align: center;">
+                        <img id="qrcodeImage" src="" alt="打赏二维码" style="max-width: 200px; max-height: 200px; border-radius: 6px; display: none;">
+                        <div id="qrcodePlaceholder" style="color: #666;">加载中...</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">上传新二维码（支持 PNG/JPG/SVG）：</label>
+                    <input type="file" id="qrcodeFile" accept="image/png,image/jpeg,image/jpg,image/svg+xml" style="display: block; padding: 10px; background: #1a1a2e; border: 1px solid #333; border-radius: 6px; color: #fff; width: 100%;">
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-sm btn-success" onclick="uploadDonationQrcode()">📤 上传并保存</button>
+                    <button class="btn-sm" onclick="downloadDonationQrcode()" style="background: #3498db; color: white;">📥 下载当前二维码</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户详情模态框 -->
+    <div class="user-detail-modal" id="userDetailModal">
+        <div class="user-detail-content">
+            <div class="user-detail-header">
+                <h2>用户详情</h2>
+                <button class="user-detail-close" onclick="closeUserDetail()">关闭</button>
+            </div>
+            <div id="userDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- 导入白板模态框 -->
+    <div class="user-detail-modal" id="importBoardModal" style="display: none;">
+        <div class="user-detail-content" style="max-width: 600px;">
+            <div class="user-detail-header">
+                <h2>📤 导入白板 JSON</h2>
+                <button class="user-detail-close" onclick="closeImportModal()">关闭</button>
+            </div>
+            <div style="padding: 20px 0;">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">选择 JSON 文件：</label>
+                    <input type="file" id="importFileInput" accept=".json" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">目标用户（可选，留空则导入到管理员账户）：</label>
+                    <select id="targetUserSelect" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff;">
+                        <option value="">管理员账户 (sansel@zhiyubrand.com)</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888;">预览：</label>
+                    <div id="importPreview" style="background: #0f0f23; padding: 12px; border-radius: 6px; max-height: 200px; overflow-y: auto; font-size: 12px; color: #888;">
+                        请选择文件...
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button class="btn" onclick="closeImportModal()">取消</button>
+                    <button class="btn btn-primary" onclick="importBoard()" id="importConfirmBtn" disabled>导入</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API 配置模态框 -->
+    <div class="user-detail-modal" id="apiConfigModal" style="display: none;">
+        <div class="user-detail-content" style="max-width: 700px;">
+            <div class="user-detail-header">
+                <h2>🔧 API 配置</h2>
+                <button class="user-detail-close" onclick="closeApiConfig()">关闭</button>
+            </div>
+            <div style="padding: 20px 0;">
+                <!-- AI 提供商选择 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">AI 提供商</label>
+                    <select id="apiProvider" onchange="updateModelOptions()" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                        <option value="zhipu">智谱 AI (GLM-4)</option>
+                        <option value="deepseek">DeepSeek</option>
+                    </select>
+                </div>
+
+                <!-- API Key 配置 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">API Key</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="password" id="apiKey" placeholder="输入 API Key (以 sk- 开头)" style="flex: 1; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px; font-family: monospace;">
+                        <button onclick="toggleApiKeyVisibility()" style="padding: 10px 16px; background: #333; border: none; border-radius: 6px; cursor: pointer; font-size: 18px;">👁️</button>
+                    </div>
+                    <div id="apiKeyHint" style="margin-top: 6px; font-size: 12px; color: #666;">
+                        当前: 未配置
+                    </div>
+                </div>
+
+                <!-- 模型选择 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">模型</label>
+                    <select id="apiModel" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                        <!-- 动态加载 -->
+                    </select>
+                </div>
+
+                <!-- 高级配置 -->
+                <div style="background: #0f0f23; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+                    <h4 style="font-size: 14px; color: #eee; margin-bottom: 15px;">高级配置</h4>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; color: #888; font-size: 13px;">最大 Token 数</label>
+                            <input type="number" id="apiMaxTokens" value="4000" min="100" max="32000" style="width: 100%; padding: 8px; background: #1a1a2e; border: 1px solid #333; border-radius: 4px; color: #fff; font-size: 13px;">
+                        </div>
+                        
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; color: #888; font-size: 13px;">Temperature (0-1)</label>
+                            <input type="number" id="apiTemperature" value="0.7" min="0" max="1" step="0.1" style="width: 100%; padding: 8px; background: #1a1a2e; border: 1px solid #333; border-radius: 4px; color: #fff; font-size: 13px;">
+                        </div>
+                        
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; color: #888; font-size: 13px;">超时时间 (秒)</label>
+                            <input type="number" id="apiTimeout" value="120" min="10" max="300" style="width: 100%; padding: 8px; background: #1a1a2e; border: 1px solid #333; border-radius: 4px; color: #fff; font-size: 13px;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button onclick="testApiConnection()" style="padding: 10px 20px; background: #333; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">测试连接</button>
+                    <button onclick="saveApiConfig()" style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">保存配置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增场景模态框 -->
+    <div class="user-detail-modal" id="addScenarioModal" style="display: none;">
+        <div class="user-detail-content" style="max-width: 700px;">
+            <div class="user-detail-header">
+                <h2>➕ 新增场景</h2>
+                <button class="user-detail-close" onclick="closeAddScenarioModal()">关闭</button>
+            </div>
+            <div style="padding: 20px 0;">
+                <!-- 场景标识符 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">
+                        场景标识符 <span style="color: #e74c3c;">*</span>
+                    </label>
+                    <input type="text" id="newScenarioId" placeholder="例如: business-analysis" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                    <div style="margin-top: 6px; font-size: 12px; color: #666;">
+                        使用小写字母、数字和连字符，例如: business-analysis, swot-framework
+                    </div>
+                </div>
+
+                <!-- 场景名称 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">
+                        场景名称 <span style="color: #e74c3c;">*</span>
+                    </label>
+                    <input type="text" id="newScenarioName" placeholder="例如: 商业分析框架" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                    <div style="margin-top: 6px; font-size: 12px; color: #666;">
+                        显示在场景列表中的名称
+                    </div>
+                </div>
+
+                <!-- 系统提示词 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">
+                        系统提示词 <span style="color: #e74c3c;">*</span>
+                    </label>
+                    <textarea id="newScenarioPrompt" placeholder="输入系统提示词..." style="width: 100%; min-height: 300px; padding: 15px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 13px; font-family: 'Monaco', 'Menlo', monospace; line-height: 1.6; resize: vertical;"></textarea>
+                    <div style="margin-top: 6px; font-size: 12px; color: #666;">
+                        提示：在提示词中包含"框架：维度1、维度2、维度3"可自动提取框架维度
+                    </div>
+                </div>
+
+                <!-- 框架维度（可选） -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: #888; font-weight: 500;">
+                        框架维度 <span style="color: #666; font-weight: normal;">(可选)</span>
+                    </label>
+                    <input type="text" id="newScenarioDimensions" placeholder="例如: 优势、劣势、机会、威胁 (用逗号分隔)" style="width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px;">
+                    <div style="margin-top: 6px; font-size: 12px; color: #666;">
+                        如果留空，系统会尝试从提示词中自动提取
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button onclick="closeAddScenarioModal()" style="padding: 10px 20px; background: #333; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">取消</button>
+                    <button onclick="createNewScenario()" style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">创建场景</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/admin';
+        let adminToken = localStorage.getItem('adminToken');
+        let currentAdminEmail = null; // 存储当前管理员邮箱
+        let importBoardData = null; // 存储待导入的白板数据
+        
+        // 排序状态管理
+        let sortState = {
+            sortBy: 'createdAt',  // 默认按注册时间排序
+            order: 'desc'          // 默认降序
+        };
+        
+        if (adminToken) {
+            checkAdminIdentity().then(() => showDashboard());
+        }
+
+        async function login() {
+            const password = document.getElementById('adminPassword').value;
+            if (!password) { document.getElementById('loginError').textContent = '请输入密码'; return; }
+            try {
+                const res = await fetch(`${API_BASE}/dashboard`, { headers: { 'Authorization': `Bearer ${password}` } });
+                if (res.ok) { 
+                    adminToken = password; 
+                    localStorage.setItem('adminToken', password); 
+                    await checkAdminIdentity(); // 验证管理员身份
+                    showDashboard(); 
+                }
+                else { document.getElementById('loginError').textContent = '密码错误'; }
+            } catch (err) { document.getElementById('loginError').textContent = '连接失败'; }
+        }
+        
+        // 验证管理员身份
+        async function checkAdminIdentity() {
+            try {
+                const { data } = await apiCall('/users?limit=1');
+                const adminUser = data.users.find(u => u.email === 'sansel@zhiyubrand.com');
+                if (adminUser) {
+                    currentAdminEmail = adminUser.email;
+                    console.log('管理员身份验证成功:', currentAdminEmail);
+                    
+                    // 显示所有管理员专属按钮
+                    const importBtn = document.getElementById('importBoardBtn');
+                    if (importBtn) importBtn.style.display = 'inline-block';
+                    
+                    const exportUsersBtn = document.getElementById('exportUsersBtn');
+                    if (exportUsersBtn) exportUsersBtn.style.display = 'inline-block';
+                    
+                    const exportBoardsBtn = document.getElementById('exportBoardsBtn');
+                    if (exportBoardsBtn) exportBoardsBtn.style.display = 'inline-block';
+                } else {
+                    currentAdminEmail = null;
+                    console.log('非管理员账号登录');
+                }
+            } catch (err) {
+                console.error('验证管理员身份失败:', err);
+                currentAdminEmail = null;
+            }
+        }
+
+        function logout() { localStorage.removeItem('adminToken'); location.reload(); }
+        function showDashboard() { 
+            document.getElementById('loginContainer').style.display = 'none'; 
+            document.getElementById('dashboard').style.display = 'block'; 
+            loadSortState(); // 恢复排序状态
+            loadDashboard(); 
+            loadUsers(); 
+            loadInviteStats(); 
+        }
+
+        async function apiCall(endpoint, options = {}) {
+            const defaultOptions = {
+                headers: { 
+                    'Authorization': `Bearer ${adminToken}`,
+                    'Content-Type': 'application/json'
+                }
+            };
+            
+            const mergedOptions = {
+                ...defaultOptions,
+                ...options,
+                headers: {
+                    ...defaultOptions.headers,
+                    ...options.headers
+                }
+            };
+            
+            const res = await fetch(`${API_BASE}${endpoint}`, mergedOptions);
+            if (!res.ok) throw new Error('API 请求失败');
+            return res.json();
+        }
+
+        async function loadDashboard() {
+            try {
+                const { data } = await apiCall('/dashboard');
+                document.getElementById('totalUsers').textContent = data.users.total;
+                document.getElementById('todayUsers').textContent = data.users.today;
+                document.getElementById('premiumUsers').textContent = data.users.premium;
+                document.getElementById('totalBoards').textContent = data.boards.total;
+                document.getElementById('todayBoards').textContent = data.boards.today;
+                document.getElementById('totalRevenue').textContent = data.payments.revenue.toFixed(2);
+            } catch (err) { console.error('加载仪表盘失败:', err); }
+        }
+
+        async function loadInviteStats() {
+            try {
+                const { data } = await apiCall('/invite-codes');
+                document.getElementById('totalInviteCodes').textContent = data.stats.total;
+                document.getElementById('usedInviteCodes').textContent = data.stats.used;
+                document.getElementById('inviteStats').innerHTML = `
+                    <div class="invite-stat"><div class="label">总数</div><div class="value">${data.stats.total}</div></div>
+                    <div class="invite-stat"><div class="label">已使用</div><div class="value" style="color:#27ae60">${data.stats.used}</div></div>
+                    <div class="invite-stat"><div class="label">未使用</div><div class="value" style="color:#f39c12">${data.stats.unused}</div></div>
+                    <div class="invite-stat"><div class="label">月卡</div><div class="value" style="color:#3498db">${data.stats.month}</div></div>
+                    <div class="invite-stat"><div class="label">年卡</div><div class="value" style="color:#9b59b6">${data.stats.year}</div></div>`;
+            } catch (err) { console.error('加载邀请码统计失败:', err); }
+        }
+
+        // ===== 排序状态管理 =====
+        
+        /**
+         * 保存排序状态到 localStorage
+         */
+        function saveSortState() {
+            try {
+                localStorage.setItem('adminUserSort', JSON.stringify(sortState));
+            } catch (err) {
+                console.warn('保存排序状态失败:', err);
+                // localStorage 不可用时，仅在内存中保存状态
+            }
+        }
+
+        /**
+         * 从 localStorage 读取排序状态
+         */
+        function loadSortState() {
+            try {
+                const savedSort = localStorage.getItem('adminUserSort');
+                if (savedSort) {
+                    const parsed = JSON.parse(savedSort);
+                    // 验证读取的数据有效性
+                    if (parsed.sortBy && parsed.order) {
+                        sortState.sortBy = parsed.sortBy;
+                        sortState.order = parsed.order;
+                    }
+                }
+            } catch (err) {
+                console.warn('读取排序状态失败:', err);
+                // 读取失败时使用默认值
+                sortState.sortBy = 'createdAt';
+                sortState.order = 'desc';
+            }
+        }
+
+        /**
+         * 处理列标题点击事件
+         * @param {string} column - 排序字段名称
+         */
+        function handleSortClick(column) {
+            if (sortState.sortBy === column) {
+                // 点击同一列，切换排序顺序
+                sortState.order = sortState.order === 'desc' ? 'asc' : 'desc';
+            } else {
+                // 点击不同列，设置新列为排序字段，默认降序
+                sortState.sortBy = column;
+                sortState.order = 'desc';
+            }
+            
+            // 保存状态到 localStorage
+            saveSortState();
+            
+            // 重新加载数据
+            loadUsers();
+        }
+
+        /**
+         * 更新排序 UI 状态
+         * - 移除所有列标题的 active class
+         * - 为当前排序列添加 active class
+         * - 更新排序图标（↑ 表示升序，↓ 表示降序，↕ 表示未排序）
+         */
+        function updateSortUI() {
+            // 移除所有列标题的 active class
+            document.querySelectorAll('.sortable').forEach(th => {
+                th.classList.remove('active');
+                const icon = th.querySelector('.sort-icon');
+                if (icon) {
+                    icon.textContent = '↕'; // 默认图标
+                }
+            });
+            
+            // 为当前排序列添加 active class 并更新图标
+            const currentSortColumn = document.querySelector(`.sortable[data-sort="${sortState.sortBy}"]`);
+            if (currentSortColumn) {
+                currentSortColumn.classList.add('active');
+                const icon = currentSortColumn.querySelector('.sort-icon');
+                if (icon) {
+                    // ↑ 表示升序，↓ 表示降序
+                    icon.textContent = sortState.order === 'asc' ? '↑' : '↓';
+                }
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                // 构建带排序参数的 API URL
+                const sortBy = sortState.sortBy || 'createdAt';
+                const order = sortState.order || 'desc';
+                const { data } = await apiCall(`/users?sortBy=${sortBy}&order=${order}`);
+                
+                // 检查当前管理员是否为特定账户
+                const adminUser = data.users.find(u => u.email === 'sansel@zhiyubrand.com');
+                if (adminUser) {
+                    currentAdminEmail = adminUser.email;
+                    // 显示导入和导出按钮（仅管理员可见）
+                    const importBtn = document.getElementById('importBoardBtn');
+                    if (importBtn) importBtn.style.display = 'inline-block';
+                    
+                    const exportUsersBtn = document.getElementById('exportUsersBtn');
+                    if (exportUsersBtn) exportUsersBtn.style.display = 'inline-block';
+                    
+                    const exportBoardsBtn = document.getElementById('exportBoardsBtn');
+                    if (exportBoardsBtn) exportBoardsBtn.style.display = 'inline-block';
+                    
+                    // 填充目标用户选择器
+                    const targetUserSelect = document.getElementById('targetUserSelect');
+                    if (targetUserSelect) {
+                        targetUserSelect.innerHTML = '<option value="">管理员账户 (sansel@zhiyubrand.com)</option>' +
+                            data.users.map(u => `<option value="${u.id}">${u.email}</option>`).join('');
+                    }
+                }
+                
+                document.getElementById('usersTable').innerHTML = data.users.map(user => `
+                    <tr><td>${user.email}</td><td><span class="badge ${user.isPremium ? 'badge-premium' : 'badge-free'}">${user.isPremium ? '会员' : '免费'}</span></td>
+                    <td>${formatStorageUsage(user.storageUsed, user.storageQuota)}</td>
+                    <td>${user.boardCount}</td><td>${formatLastActiveTime(user.lastActiveAt || user.createdAt)}</td><td>${formatDate(user.createdAt)}</td>
+                    <td>
+                        <button class="btn-sm btn-success" onclick="viewUserDetail('${user.id}')">查看</button>
+                        <button class="btn-sm btn-success" onclick="togglePremium('${user.id}', ${!user.isPremium})">${user.isPremium ? '取消会员' : '设为会员'}</button>
+                        <button class="btn-sm btn-danger" onclick="deleteUser('${user.id}', '${user.email}')">删除</button>
+                    </td></tr>`).join('');
+                
+                // 计算总存储使用量
+                const totalUsed = data.users.reduce((sum, u) => sum + (u.storageUsed || 0), 0);
+                document.getElementById('totalStorage').textContent = formatBytes(totalUsed);
+                
+                // 更新排序 UI 状态
+                updateSortUI();
+            } catch (err) { 
+                console.error('加载用户失败:', err);
+                // 显示友好的错误提示
+                showToast('加载用户列表失败，请稍后重试');
+            }
+        }
+
+        async function deleteUser(userId, email) {
+            if (!confirm(`确定要删除用户 ${email} 吗？\\n\\n⚠️ 此操作将同时删除该用户的所有白板数据！`)) return;
+            try {
+                await fetch(`${API_BASE}/users/${userId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+                showToast('用户已删除');
+                loadUsers();
+                loadDashboard();
+            } catch (err) { alert('删除失败'); }
+        }
+
+        async function loadBoards() {
+            try {
+                const viewMode = document.getElementById('boardViewMode')?.value || 'all';
+                
+                if (viewMode === 'grouped') {
+                    // 按用户分组显示
+                    const { data } = await apiCall('/boards?groupBy=user');
+                    
+                    document.getElementById('boardsTableContainer').innerHTML = `
+                        <div class="grouped-boards">
+                            ${data.groupedBoards.map(userGroup => `
+                                <div class="user-group">
+                                    <div class="user-group-header" onclick="toggleUserGroup(this)">
+                                        <div class="user-group-info">
+                                            <span class="user-group-email">${userGroup.userEmail}</span>
+                                            <span class="badge ${userGroup.isPremium ? 'badge-premium' : 'badge-free'}">${userGroup.isPremium ? '会员' : '免费'}</span>
+                                        </div>
+                                        <div class="user-group-stats">
+                                            <span>📊 ${userGroup.boardCount} 个白板</span>
+                                            <span>📅 ${formatDate(userGroup.userCreatedAt).split(' ')[0]}</span>
+                                            <span style="color: #4CAF50;">▼</span>
+                                        </div>
+                                    </div>
+                                    <div class="user-group-boards">
+                                        ${userGroup.boards.length > 0 ? userGroup.boards.map(board => `
+                                            <div class="user-group-board">
+                                                <span class="user-group-board-title">${board.title || '未命名白板'}</span>
+                                                <div style="display: flex; gap: 12px; align-items: center;">
+                                                    <span class="user-group-board-time">创建: ${formatDate(board.createdAt).split(' ')[0]}</span>
+                                                    <span class="user-group-board-time">更新: ${formatDate(board.updatedAt).split(' ')[0]}</span>
+                                                    <button class="btn-sm btn-success" onclick="exportBoardJSON('${board.id}', '${(board.title || '未命名白板').replace(/'/g, "\\'")}')">📥 JSON</button>
+                                                </div>
+                                            </div>
+                                        `).join('') : '<div style="padding: 10px; color: #666; text-align: center;">暂无白板</div>'}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="margin-top: 20px; padding: 12px; background: #0f0f23; border-radius: 8px; text-align: center; color: #888;">
+                            总计: ${data.totalUsers} 个用户，${data.totalBoards} 个白板
+                        </div>
+                    `;
+                } else {
+                    // 普通列表显示
+                    const { data } = await apiCall('/boards');
+                    document.getElementById('boardsTableContainer').innerHTML = `
+                        <table><thead><tr><th>标题</th><th>所属用户</th><th>创建时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="boardsTable"></tbody></table>
+                    `;
+                    document.getElementById('boardsTable').innerHTML = data.boards.map(board => `
+                        <tr><td>${board.title}</td><td>${board.user?.email || '-'}</td>
+                        <td>${formatDate(board.createdAt)}</td>
+                        <td>${formatDate(board.updatedAt)}</td>
+                        <td><button class="btn-sm btn-success" onclick="exportBoardJSON('${board.id}', '${(board.title || '未命名白板').replace(/'/g, "\\'")}')">📥 JSON</button></td>
+                        </tr>`).join('');
+                }
+            } catch (err) { console.error('加载白板失败:', err); }
+        }
+
+        function toggleUserGroup(header) {
+            const boardsDiv = header.nextElementSibling;
+            const arrow = header.querySelector('.user-group-stats span:last-child');
+            if (boardsDiv.classList.contains('show')) {
+                boardsDiv.classList.remove('show');
+                arrow.textContent = '▼';
+                arrow.style.color = '#4CAF50';
+            } else {
+                boardsDiv.classList.add('show');
+                arrow.textContent = '▲';
+                arrow.style.color = '#f39c12';
+            }
+        }
+
+        async function loadInvites() {
+            try {
+                const { data } = await apiCall('/invite-codes');
+                document.getElementById('invitesTable').innerHTML = data.codes.map(code => `
+                    <tr><td><span class="code-cell" onclick="copyCode('${code.code}')">${code.code}</span></td>
+                    <td><span class="badge ${code.type === 'year' ? 'badge-year' : 'badge-month'}">${code.type === 'year' ? '年卡' : '月卡'}</span></td>
+                    <td><span class="badge ${code.usedBy ? 'badge-used' : 'badge-unused'}">${code.usedBy ? '已使用' : '未使用'}</span></td>
+                    <td>${code.usedBy || '-'}</td><td>${formatDate(code.createdAt)}</td>
+                    <td>${!code.usedBy ? `<button class="btn-sm btn-danger" onclick="deleteInvite('${code.id}')">删除</button>` : ''}</td></tr>`).join('');
+                loadInviteStats();
+            } catch (err) { console.error('加载邀请码失败:', err); }
+        }
+
+        async function loadFiles() {
+            try {
+                const { data } = await apiCall('/uploads');
+                document.getElementById('fileCount').textContent = data.total;
+                document.getElementById('fileGrid').innerHTML = data.files.map(file => `
+                    <div class="file-item"><img src="${file.url}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>'">
+                    <div class="info"><div>${(file.size / 1024).toFixed(1)} KB</div><div>${formatDate(file.createdAt).split(' ')[0]}</div></div></div>`).join('');
+            } catch (err) { console.error('加载文件失败:', err); }
+        }
+
+        async function togglePremium(userId, isPremium) {
+            try {
+                await fetch(`${API_BASE}/users/${userId}/premium`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ isPremium, days: 30 }) });
+                loadUsers(); loadDashboard();
+            } catch (err) { alert('操作失败'); }
+        }
+
+        async function generateInviteCodes() {
+            const type = document.getElementById('inviteType').value;
+            const count = parseInt(document.getElementById('inviteCount').value) || 1;
+            try {
+                const res = await fetch(`${API_BASE}/invite-codes/generate`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ type, count }) });
+                const result = await res.json();
+                if (result.success) { 
+                    showToast(`成功生成 ${count} 个邀请码`); 
+                    loadInvites(); 
+                    if (count === 1 && result.data.codes && result.data.codes[0]) {
+                        try { copyCode(result.data.codes[0].code); } catch(e) { /* 复制失败忽略 */ }
+                    }
+                }
+                else { alert(result.error || '生成失败'); }
+            } catch (err) { console.error('生成邀请码错误:', err); alert('生成失败: ' + err.message); }
+        }
+
+        async function deleteInvite(id) {
+            if (!confirm('确定要删除这个邀请码吗？')) return;
+            try { await fetch(`${API_BASE}/invite-codes/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } }); loadInvites(); } catch (err) { alert('删除失败'); }
+        }
+
+        function copyCode(code) {
+            navigator.clipboard.writeText(code).then(() => showToast(`已复制: ${code}`)).catch(() => {
+                const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); showToast(`已复制: ${code}`);
+            });
+        }
+
+        function showToast(msg) { const t = document.createElement('div'); t.className = 'copy-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); }
+
+        // 格式化日期时间
+        function formatDate(dateString) {
+            if (!dateString) return '未知';
+            const date = new Date(dateString);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // 通用日期格式化函数（处理 SQLite 日期格式）
+        function formatDate(dateString) {
+            if (!dateString) return '未知';
+            
+            try {
+                // 处理 SQLite 返回的日期格式 "2026-02-08 11:20:53.038 +00:00"
+                // 将其转换为标准 ISO 格式
+                let isoString = dateString;
+                if (typeof dateString === 'string' && dateString.includes(' +')) {
+                    // 替换空格为 T，移除时区偏移
+                    isoString = dateString.replace(' ', 'T').replace(' +00:00', 'Z');
+                }
+                
+                const date = new Date(isoString);
+                
+                // 检查日期是否有效
+                if (isNaN(date.getTime())) {
+                    console.error('无效的日期:', dateString);
+                    return '无效日期';
+                }
+                
+                // 格式化为本地时间字符串
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            } catch (err) {
+                console.error('格式化日期失败:', err, dateString);
+                return dateString;
+            }
+        }
+
+        // 格式化最后活跃时间（带颜色标记）
+        function formatLastActiveTime(dateString) {
+            if (!dateString) return '<span style="color: #888;">未知</span>';
+            
+            try {
+                // 处理 SQLite 返回的日期格式 "2026-02-08 11:20:53.038 +00:00"
+                // 将其转换为标准 ISO 格式
+                let isoString = dateString;
+                if (typeof dateString === 'string' && dateString.includes(' +')) {
+                    // 替换空格为 T，移除时区偏移
+                    isoString = dateString.replace(' ', 'T').replace(' +00:00', 'Z');
+                }
+                
+                const date = new Date(isoString);
+                
+                // 检查日期是否有效
+                if (isNaN(date.getTime())) {
+                    console.error('无效的日期:', dateString);
+                    return '<span style="color: #888;">无效日期</span>';
+                }
+                
+                const now = new Date();
+                
+                // 计算时间差（天数）
+                const diffMs = now - date;
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                
+                // 格式化为 YYYY-MM-DD HH:mm
+                const formatted = date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).replace(/\//g, '-');
+                
+                // 根据时间差设置颜色
+                let color = '#333'; // 默认颜色
+                if (diffDays <= 7) {
+                    color = '#27ae60'; // 绿色 - 7天内活跃
+                } else if (diffDays > 30) {
+                    color = '#888'; // 灰色 - 30天外不活跃
+                }
+                
+                return `<span style="color: ${color};">${formatted}</span>`;
+            } catch (err) {
+                console.error('格式化时间失败:', err, dateString);
+                return `<span style="color: #888;">${dateString}</span>`;
+            }
+        }
+
+        // 显示/隐藏加载提示
+        let loadingElement = null;
+        function showLoading(show) {
+            if (show) {
+                if (!loadingElement) {
+                    loadingElement = document.createElement('div');
+                    loadingElement.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px 40px; border-radius: 8px; z-index: 9999; font-size: 16px;';
+                    loadingElement.textContent = '加载中...';
+                    document.body.appendChild(loadingElement);
+                }
+                loadingElement.style.display = 'block';
+            } else {
+                if (loadingElement) {
+                    loadingElement.style.display = 'none';
+                }
+            }
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('usersSection').style.display = tab === 'users' ? 'block' : 'none';
+            document.getElementById('boardsSection').style.display = tab === 'boards' ? 'block' : 'none';
+            document.getElementById('invitesSection').style.display = tab === 'invites' ? 'block' : 'none';
+            document.getElementById('referralsSection').style.display = tab === 'referrals' ? 'block' : 'none';
+            document.getElementById('filesSection').style.display = tab === 'files' ? 'block' : 'none';
+            document.getElementById('feedbacksSection').style.display = tab === 'feedbacks' ? 'block' : 'none';
+            document.getElementById('aiPromptsSection').style.display = tab === 'ai-prompts' ? 'block' : 'none';
+            document.getElementById('systemConfigSection').style.display = tab === 'system-config' ? 'block' : 'none';
+            if (tab === 'boards') loadBoards();
+            if (tab === 'invites') loadInvites();
+            if (tab === 'referrals') loadReferrals();
+            if (tab === 'files') loadFiles();
+            if (tab === 'feedbacks') loadFeedbacks();
+            if (tab === 'ai-prompts') loadAIPromptsTab();
+            if (tab === 'system-config') loadSystemConfig();
+        }
+
+        // ===== 推荐管理 =====
+        async function loadReferrals() {
+            try {
+                const { data } = await apiCall('/referral/records');
+                
+                // 计算统计数据
+                const total = data.pagination?.total || data.records?.length || 0;
+                // 后端已经返回 MB 单位，直接累加
+                const totalBonusStorageMB = data.records?.reduce((sum, r) => sum + (r.bonusGranted || 0), 0) || 0;
+                const today = data.records?.filter(r => {
+                    const recordDate = new Date(r.registeredAt || r.createdAt);
+                    const todayDate = new Date();
+                    return recordDate.toDateString() === todayDate.toDateString();
+                }).length || 0;
+                
+                // 更新统计
+                document.getElementById('referralStats').innerHTML = `
+                    <div class="invite-stat"><div class="label">总推荐数</div><div class="value">${total}</div></div>
+                    <div class="invite-stat"><div class="label">总奖励存储</div><div class="value" style="color:#27ae60">${totalBonusStorageMB}MB</div></div>
+                    <div class="invite-stat"><div class="label">今日推荐</div><div class="value" style="color:#3498db">${today}</div></div>`;
+                
+                // 渲染表格（后端已经返回 MB 单位，直接使用）
+                document.getElementById('referralsTable').innerHTML = (data.records || []).map(r => `
+                    <tr>
+                        <td>${r.inviterEmail}</td>
+                        <td>${r.inviteeEmail}</td>
+                        <td><span class="badge badge-success">+${r.bonusGranted || 0}MB</span></td>
+                        <td>${new Date(r.registeredAt || r.createdAt).toLocaleString('zh-CN')}</td>
+                        <td><span class="badge badge-used">已发放</span></td>
+                        <td></td>
+                    </tr>`).join('');
+            } catch (err) { 
+                console.error('加载推荐记录失败:', err);
+                document.getElementById('referralStats').innerHTML = '<div class="invite-stat"><div class="label">加载失败</div></div>';
+                document.getElementById('referralsTable').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#e74c3c;">加载失败</td></tr>';
+            }
+        }
+
+        async function revokeReferral(id) {
+            const reason = prompt('请输入撤销原因:');
+            if (!reason) return;
+            
+            if (!confirm('确定要撤销这条推荐记录吗？将扣除邀请人的奖励天数。')) return;
+            
+            try {
+                await fetch(`${API_BASE}/referral/revoke`, { 
+                    method: 'POST', 
+                    headers: { 'Authorization': `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ recordId: id, reason }) 
+                });
+                showToast('推荐记录已撤销');
+                loadReferrals();
+                loadDashboard();
+            } catch (err) { 
+                console.error('撤销失败:', err);
+                alert('撤销失败: ' + err.message); 
+            }
+        }
+
+        // ===== 反馈管理 =====
+        async function loadFeedbacks() {
+            try {
+                const status = document.getElementById('feedbackStatusFilter')?.value || '';
+                const type = document.getElementById('feedbackTypeFilter')?.value || '';
+                let url = '/feedbacks?';
+                if (status) url += `status=${status}&`;
+                if (type) url += `type=${type}&`;
+                
+                const { data } = await apiCall(url);
+                
+                // 更新统计
+                document.getElementById('feedbackStats').innerHTML = `
+                    <div class="invite-stat"><div class="label">总数</div><div class="value">${data.stats.total}</div></div>
+                    <div class="invite-stat"><div class="label">待处理</div><div class="value" style="color:#e74c3c">${data.stats.pending}</div></div>
+                    <div class="invite-stat"><div class="label">问题反馈</div><div class="value" style="color:#e67e22">${data.stats.bug}</div></div>
+                    <div class="invite-stat"><div class="label">功能建议</div><div class="value" style="color:#3498db">${data.stats.feature}</div></div>`;
+                
+                // 渲染表格
+                document.getElementById('feedbacksTable').innerHTML = data.feedbacks.map(f => `
+                    <tr>
+                        <td><span class="badge ${f.type === 'bug' ? 'badge-premium' : f.type === 'feature' ? 'badge-month' : 'badge-free'}">${f.type === 'bug' ? '🐛 问题' : f.type === 'feature' ? '💡 建议' : '📝 其他'}</span></td>
+                        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(f.content)}">${escapeHtml(f.content.substring(0, 50))}${f.content.length > 50 ? '...' : ''}</td>
+                        <td>${f.user}</td>
+                        <td>${f.contact || '-'}</td>
+                        <td>
+                            <select class="status-select" onchange="updateFeedbackStatus('${f.id}', this.value)" style="padding:4px;border-radius:4px;background:#0f0f23;color:#fff;border:1px solid #333;">
+                                <option value="pending" ${f.status === 'pending' ? 'selected' : ''}>待处理</option>
+                                <option value="processing" ${f.status === 'processing' ? 'selected' : ''}>处理中</option>
+                                <option value="resolved" ${f.status === 'resolved' ? 'selected' : ''}>已解决</option>
+                                <option value="closed" ${f.status === 'closed' ? 'selected' : ''}>已关闭</option>
+                            </select>
+                        </td>
+                        <td>${formatDate(f.createdAt)}</td>
+                        <td>
+                            <button class="btn-sm btn-success" onclick="viewFeedback('${f.id}', \`${escapeHtml(f.content)}\`, '${f.user}', '${f.contact || ''}', '${f.type}')">查看</button>
+                            <button class="btn-sm btn-danger" onclick="deleteFeedback('${f.id}')">删除</button>
+                        </td>
+                    </tr>`).join('');
+            } catch (err) { console.error('加载反馈失败:', err); }
+        }
+
+        async function updateFeedbackStatus(id, status) {
+            try {
+                await fetch(`${API_BASE}/feedbacks/${id}`, { 
+                    method: 'PUT', 
+                    headers: { 'Authorization': `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ status }) 
+                });
+                showToast('状态已更新');
+            } catch (err) { alert('更新失败'); }
+        }
+
+        async function deleteFeedback(id) {
+            if (!confirm('确定要删除这条反馈吗？')) return;
+            try { 
+                await fetch(`${API_BASE}/feedbacks/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } }); 
+                loadFeedbacks(); 
+                showToast('反馈已删除');
+            } catch (err) { alert('删除失败'); }
+        }
+
+        function viewFeedback(id, content, user, contact, type) {
+            const typeLabels = { bug: '🐛 问题反馈', feature: '💡 功能建议', general: '📝 其他反馈' };
+            alert(`【${typeLabels[type] || type}】\n\n用户: ${user}\n联系方式: ${contact || '未提供'}\n\n内容:\n${content}`);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
+        }
+
+        // 格式化字节数
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 格式化存储使用情况
+        function formatStorageUsage(used, quota) {
+            const usedBytes = used || 0;
+            const quotaBytes = quota || 52428800; // 默认 50MB
+            const percent = Math.round((usedBytes / quotaBytes) * 100);
+            const color = percent > 90 ? '#e74c3c' : percent > 70 ? '#f39c12' : '#27ae60';
+            return `<span style="color:${color}">${formatBytes(usedBytes)}</span> / ${formatBytes(quotaBytes)}`;
+        }
+
+        // 导出用户数据
+        async function exportUsers() {
+            try {
+                showToast('正在导出用户数据...');
+                const res = await fetch(`${API_BASE}/users/export`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ adminEmail: currentAdminEmail })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    // 创建下载链接
+                    const blob = new Blob(['\ufeff' + result.data.csv], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = result.data.filename;
+                    link.click();
+                    showToast('导出成功！');
+                } else {
+                    alert('导出失败: ' + result.error);
+                }
+            } catch (err) {
+                console.error('导出用户数据失败:', err);
+                alert('导出失败');
+            }
+        }
+
+        // 导出白板数据
+        async function exportBoards() {
+            try {
+                showToast('正在导出白板数据...');
+                const res = await fetch(`${API_BASE}/boards/export`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ adminEmail: currentAdminEmail })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    // 创建下载链接
+                    const blob = new Blob(['\ufeff' + result.data.csv], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = result.data.filename;
+                    link.click();
+                    showToast('导出成功！');
+                } else {
+                    alert('导出失败: ' + result.error);
+                }
+            } catch (err) {
+                console.error('导出白板数据失败:', err);
+                alert('导出失败');
+            }
+        }
+
+        // 查看用户详情
+        async function viewUserDetail(userId) {
+            try {
+                const { data } = await apiCall(`/users/${userId}/details`);
+                const user = data.user;
+                const boards = data.boards;
+                const stats = data.stats;
+
+                document.getElementById('userDetailContent').innerHTML = `
+                    <div style="background: #0f0f23; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 16px; color: #4CAF50;">基本信息</h3>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                            <div><strong>邮箱:</strong> ${user.email}</div>
+                            <div><strong>状态:</strong> <span class="badge ${user.isPremium ? 'badge-premium' : 'badge-free'}">${user.isPremium ? '会员' : '免费'}</span></div>
+                            <div><strong>存储用量:</strong> ${formatBytes(user.storageUsed)} / ${formatBytes(user.storageQuota)}</div>
+                            <div><strong>注册时间:</strong> ${formatDate(user.createdAt)}</div>
+                            ${user.isPremium ? `<div><strong>会员到期:</strong> ${user.premiumExpiresAt ? formatDate(user.premiumExpiresAt) : '-'}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div style="background: #0f0f23; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 16px; color: #4CAF50;">统计数据</h3>
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                            <div class="invite-stat"><div class="label">白板数量</div><div class="value">${stats.totalBoards}</div></div>
+                            <div class="invite-stat"><div class="label">卡片总数</div><div class="value">${stats.totalCards}</div></div>
+                            <div class="invite-stat"><div class="label">连接总数</div><div class="value">${stats.totalConnections}</div></div>
+                            <div class="invite-stat"><div class="label">数据大小</div><div class="value">${formatBytes(stats.totalDataSize)}</div></div>
+                        </div>
+                    </div>
+
+                    <div style="background: #0f0f23; padding: 20px; border-radius: 8px;">
+                        <h3 style="margin-bottom: 16px; color: #4CAF50;">白板列表 (${boards.length})</h3>
+                        <div class="user-boards-list">
+                            ${boards.length > 0 ? boards.map(board => `
+                                <div class="user-board-item">
+                                    <h4>${board.title || '未命名白板'}</h4>
+                                    <div class="user-board-stats">
+                                        <span>📊 ${board.cardCount} 个卡片</span>
+                                        <span>🔗 ${board.connectionCount} 个连接</span>
+                                        <span>💾 ${formatBytes(board.dataSize)}</span>
+                                        <span>📅 创建: ${formatDate(board.createdAt).split(' ')[0]}</span>
+                                        <span>🔄 更新: ${formatDate(board.updatedAt).split(' ')[0]}</span>
+                                    </div>
+                                </div>
+                            `).join('') : '<div style="text-align: center; color: #666; padding: 20px;">暂无白板</div>'}
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('userDetailModal').style.display = 'flex';
+            } catch (err) {
+                console.error('加载用户详情失败:', err);
+                alert('加载失败');
+            }
+        }
+
+        // 导出白板 JSON 数据
+        async function exportBoardJSON(boardId, boardTitle) {
+            try {
+                showToast('正在导出白板数据...');
+                const res = await fetch(`${API_BASE}/boards/${boardId}/export`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    // 创建下载链接
+                    const blob = new Blob([result.data.json], { type: 'application/json;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = result.data.filename;
+                    link.click();
+                    showToast(`已导出: ${boardTitle}`);
+                } else {
+                    alert('导出失败: ' + result.error);
+                }
+            } catch (err) {
+                console.error('导出白板 JSON 失败:', err);
+                alert('导出失败');
+            }
+        }
+
+        // 显示导入模态框
+        function showImportModal() {
+            document.getElementById('importBoardModal').style.display = 'flex';
+            // 重置表单
+            document.getElementById('importFileInput').value = '';
+            document.getElementById('importPreview').textContent = '请选择文件...';
+            document.getElementById('importConfirmBtn').disabled = true;
+            importBoardData = null;
+        }
+
+        // 关闭导入模态框
+        function closeImportModal() {
+            document.getElementById('importBoardModal').style.display = 'none';
+        }
+
+        // 处理文件选择
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileInput = document.getElementById('importFileInput');
+            if (fileInput) {
+                fileInput.addEventListener('change', async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    try {
+                        const text = await file.text();
+                        const data = JSON.parse(text);
+                        
+                        // 兼容多种导出格式
+                        let title = '未命名';
+                        let cardCount = 0;
+                        let connectionCount = 0;
+                        let userEmail = '-';
+                        let exportDate = '-';
+
+                        // 格式1：管理员导出格式
+                        if (data.data && typeof data.data === 'object') {
+                            title = data.title || '未命名';
+                            cardCount = data.data.cards?.length || 0;
+                            connectionCount = data.data.connections?.length || 0;
+                            userEmail = data.userEmail || '-';
+                            exportDate = data.exportedAt || data.exportDate || '-';
+                        }
+                        // 格式2：用户端导出格式
+                        else if (data.title && data.data) {
+                            title = data.title;
+                            cardCount = data.data.cards?.length || 0;
+                            connectionCount = data.data.connections?.length || 0;
+                            exportDate = data.exportDate || '-';
+                        }
+                        // 格式3：直接是数据对象
+                        else if (data.cards || data.connections) {
+                            cardCount = data.cards?.length || 0;
+                            connectionCount = data.connections?.length || 0;
+                        }
+                        else {
+                            throw new Error('无效的白板 JSON 格式：缺少必要的数据字段');
+                        }
+
+                        importBoardData = data;
+                        
+                        // 显示预览
+                        document.getElementById('importPreview').innerHTML = `
+                            <div style="color: #4CAF50; margin-bottom: 8px;"><strong>✓ 文件解析成功</strong></div>
+                            <div><strong>标题:</strong> ${title}</div>
+                            <div><strong>卡片数量:</strong> ${cardCount}</div>
+                            <div><strong>连接数量:</strong> ${connectionCount}</div>
+                            <div><strong>原始用户:</strong> ${userEmail}</div>
+                            <div style="margin-top: 8px; color: #888; font-size: 11px;">导出时间: ${exportDate !== '-' ? new Date(exportDate).toLocaleString('zh-CN') : '-'}</div>
+                        `;
+                        
+                        document.getElementById('importConfirmBtn').disabled = false;
+                    } catch (err) {
+                        console.error('解析文件失败:', err);
+                        document.getElementById('importPreview').innerHTML = `
+                            <div style="color: #e74c3c;"><strong>✗ 文件解析失败</strong></div>
+                            <div style="margin-top: 8px; font-size: 11px;">${err.message}</div>
+                        `;
+                        document.getElementById('importConfirmBtn').disabled = true;
+                        importBoardData = null;
+                    }
+                });
+            }
+        });
+
+        // 导入白板
+        async function importBoard() {
+            if (!importBoardData) {
+                alert('请先选择文件');
+                return;
+            }
+
+            try {
+                const targetUserId = document.getElementById('targetUserSelect').value;
+                
+                showToast('正在导入白板...');
+                const res = await fetch(`${API_BASE}/boards/import`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        boardData: importBoardData,
+                        targetUserId: targetUserId || null
+                    })
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast(`✓ 导入成功: ${result.data.title}`);
+                    closeImportModal();
+                    loadBoards(); // 刷新白板列表
+                    loadDashboard(); // 刷新统计数据
+                } else {
+                    alert('导入失败: ' + result.error);
+                }
+            } catch (err) {
+                console.error('导入白板失败:', err);
+                alert('导入失败: ' + err.message);
+            }
+        }
+
+        function closeUserDetail() {
+            document.getElementById('userDetailModal').style.display = 'none';
+        }
+
+        // ===== AI 提示词管理 =====
+        let aiPromptsState = {
+            prompts: {},
+            currentScenario: null,
+            originalPrompt: '',
+            isLoaded: false  // 标记是否已加载过场景列表
+        };
+
+        // 标签页切换时调用，保持状态
+        async function loadAIPromptsTab() {
+            if (!aiPromptsState.isLoaded) {
+                // 首次加载
+                await loadAIPrompts();
+            } else if (aiPromptsState.currentScenario) {
+                // 已加载过，恢复之前选中的场景
+                loadAIScenario(aiPromptsState.currentScenario);
+            }
+        }
+
+        async function loadAIPrompts() {
+            try {
+                showLoading(true);
+                console.log('[AI Prompts] 开始加载场景列表...');
+                console.log('[AI Prompts] API 路径:', `${API_BASE}/ai/prompts`);
+                console.log('[AI Prompts] adminToken:', adminToken ? '已设置' : '未设置');
+                
+                const { data } = await apiCall('/ai/prompts');
+                
+                console.log('[AI Prompts] API 返回数据:', data);
+                console.log('[AI Prompts] 场景数量:', Object.keys(data || {}).length);
+                
+                aiPromptsState.prompts = data;
+                aiPromptsState.isLoaded = true;
+                renderAIScenarios();
+                
+                // 如果有之前选中的场景，恢复它；否则选择第一个
+                if (aiPromptsState.currentScenario && data[aiPromptsState.currentScenario]) {
+                    loadAIScenario(aiPromptsState.currentScenario);
+                } else {
+                    const firstScenario = Object.keys(data)[0];
+                    if (firstScenario) {
+                        console.log('[AI Prompts] 自动选择第一个场景:', firstScenario);
+                        loadAIScenario(firstScenario);
+                    } else {
+                        console.warn('[AI Prompts] 没有可用的场景');
+                    }
+                }
+            } catch (err) {
+                console.error('[AI Prompts] 加载失败:', err);
+                console.error('[AI Prompts] 错误详情:', {
+                    message: err.message,
+                    stack: err.stack
+                });
+                showToast('加载失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function renderAIScenarios() {
+            const container = document.getElementById('ai-scenarios-list');
+            container.innerHTML = '';
+
+            const scenarios = Object.keys(aiPromptsState.prompts);
+            
+            console.log('[AI Prompts] 渲染场景列表:', scenarios);
+            
+            if (scenarios.length === 0) {
+                console.warn('[AI Prompts] 场景列表为空');
+                container.innerHTML = '<div style="color: #888; font-size: 13px; text-align: center; padding: 20px;">暂无场景配置<br><br>请检查:<br>1. 数据库连接<br>2. ai_prompt_configs 表是否有数据<br>3. 后端日志</div>';
+                return;
+            }
+
+            scenarios.forEach(scenario => {
+                const config = aiPromptsState.prompts[scenario];
+                const creditsCost = config.parameters?.creditsCost || 10;
+                
+                console.log('[AI Prompts] 渲染场景:', scenario, config.name, '积分:', creditsCost);
+                
+                // 创建场景项容器
+                const item = document.createElement('div');
+                item.style.cssText = 'margin-bottom: 8px; position: relative;';
+                
+                // 创建场景按钮
+                const btn = document.createElement('button');
+                btn.className = 'scenario-btn';
+                btn.dataset.scenario = scenario;
+                btn.onclick = () => loadAIScenario(scenario);
+                
+                // 按钮内容：场景名称 + 积分消耗
+                btn.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <span style="flex: 1; text-align: left;">${config.name}</span>
+                        <span style="font-size: 11px; color: #ffa500; background: rgba(255,165,0,0.15); padding: 3px 8px; border-radius: 4px; font-weight: 600; white-space: nowrap; margin-left: 8px;">
+                            ${creditsCost} 💰
+                        </span>
+                    </div>
+                `;
+                
+                // 创建操作按钮容器（悬停时显示）
+                const actions = document.createElement('div');
+                actions.style.cssText = 'position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: none; gap: 4px; z-index: 10;';
+                actions.innerHTML = `
+                    <button onclick="event.stopPropagation(); renameScenario('${scenario}')" 
+                            style="padding: 5px 10px; background: #4CAF50; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; color: white; font-weight: 500;"
+                            title="重命名场景">
+                        ✏️
+                    </button>
+                    <button onclick="event.stopPropagation(); deleteScenario('${scenario}')" 
+                            style="padding: 5px 10px; background: #f44336; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; color: white; font-weight: 500;"
+                            title="删除场景">
+                        🗑️
+                    </button>
+                `;
+                
+                // 悬停效果
+                item.onmouseenter = () => {
+                    actions.style.display = 'flex';
+                    btn.style.paddingRight = '90px';
+                };
+                item.onmouseleave = () => {
+                    actions.style.display = 'none';
+                    btn.style.paddingRight = '12px';
+                };
+                
+                item.appendChild(btn);
+                item.appendChild(actions);
+                container.appendChild(item);
+            });
+        }
+
+        function loadAIScenario(scenario) {
+            aiPromptsState.currentScenario = scenario;
+            const config = aiPromptsState.prompts[scenario];
+
+            // 更新UI
+            document.getElementById('ai-scenario-title').textContent = config.name;
+            document.getElementById('ai-version-info').textContent = `版本 ${config.version} | 更新于 ${formatDate(config.updatedAt)}`;
+            document.getElementById('ai-prompt-editor').value = config.systemPrompt;
+            aiPromptsState.originalPrompt = config.systemPrompt;
+
+            // 显示框架维度
+            const dimensionsContainer = document.getElementById('ai-dimensions-list');
+            dimensionsContainer.innerHTML = '';
+            if (config.frameworkDimensions && config.frameworkDimensions.length > 0) {
+                config.frameworkDimensions.forEach(dim => {
+                    const tag = document.createElement('span');
+                    tag.className = 'dimension-tag';
+                    tag.textContent = dim;
+                    dimensionsContainer.appendChild(tag);
+                });
+            } else {
+                dimensionsContainer.innerHTML = '<span style="color: #888; font-size: 13px;">未设置框架维度</span>';
+            }
+
+            // 显示控制参数
+            renderAIParameters(config.parameters || {});
+
+            // 更新按钮状态 - 使用 data-scenario 属性精确匹配
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.scenario === scenario) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function renderAIParameters(parameters) {
+            const container = document.getElementById('ai-parameters-editor');
+            
+            if (!parameters || Object.keys(parameters).length === 0) {
+                container.innerHTML = '<div style="color: #888; font-size: 13px; text-align: center; padding: 20px;">此场景暂无可配置参数</div>';
+                return;
+            }
+
+            const creditsCost = parameters.creditsCost || 10;
+            
+            const paramDescriptions = {
+                minNodes: '最少节点数 - 确保内容足够详细',
+                maxNodes: '最多节点数 - 避免信息过载',
+                minModules: '最少模块数 - 保证框架完整性',
+                maxModules: '最多模块数 - 保持结构清晰',
+                conceptsPerModule: '每个模块的概念数 - 平衡广度和深度',
+                pointsPerConcept: '每个概念的要点数 - 提供足够细节',
+                textStyle: '文本风格 - mixed(词组+句子), phrase(仅词组), sentence(仅句子)',
+                minTextLength: '最短文本长度（字符）',
+                maxTextLength: '最长文本长度（字符）',
+                includeExamples: '是否包含示例说明',
+                practicalFocus: '是否注重实践性'
+            };
+
+            let html = '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">';
+            
+            // 首先添加积分消耗配置（高亮显示）
+            html += `
+                <div style="background: linear-gradient(135deg, #1a2332 0%, #1e2a3a 100%); padding: 15px; border-radius: 6px; border: 2px solid #ffa500; grid-column: 1 / -1; box-shadow: 0 4px 12px rgba(255,165,0,0.15);">
+                    <label style="display: block; font-size: 14px; color: #ffa500; margin-bottom: 8px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">💰</span>
+                        <span>积分消耗 (creditsCost)</span>
+                    </label>
+                    <div style="font-size: 12px; color: #aaa; margin-bottom: 10px; line-height: 1.5;">
+                        用户使用此场景时消耗的积分数量。调整此值可以控制功能的使用成本。
+                    </div>
+                    <input 
+                        type="number" 
+                        id="param-creditsCost" 
+                        value="${creditsCost}"
+                        min="0"
+                        step="1"
+                        style="width: 100%; padding: 10px 14px; border: 2px solid #ffa500; border-radius: 6px; font-size: 16px; background: #0f0f23; color: #ffa500; font-weight: 700; text-align: center;"
+                        placeholder="输入积分消耗值"
+                    />
+                    <div style="margin-top: 8px; font-size: 11px; color: #888; text-align: center;">
+                        当前设置：用户每次使用消耗 <strong style="color: #ffa500;">${creditsCost}</strong> 积分
+                    </div>
+                </div>
+            `;
+            
+            // 其他参数
+            Object.entries(parameters).forEach(([key, value]) => {
+                if (key === 'creditsCost') return; // 已经单独处理
+                
+                const description = paramDescriptions[key] || key;
+                const type = typeof value;
+                
+                html += `
+                    <div style="background: #1a1a2e; padding: 12px; border-radius: 4px; border: 1px solid #333;">
+                        <label style="display: block; font-size: 13px; color: #888; margin-bottom: 6px; font-weight: 500;">
+                            ${key}
+                        </label>
+                        <div style="font-size: 12px; color: #666; margin-bottom: 8px; line-height: 1.4;">
+                            ${description}
+                        </div>
+                `;
+                
+                if (type === 'boolean') {
+                    html += `
+                        <select id="param-${key}" style="width: 100%; padding: 6px 10px; border: 1px solid #333; border-radius: 4px; font-size: 13px; background: #0f0f23; color: #eee;">
+                            <option value="true" ${value ? 'selected' : ''}>是 (true)</option>
+                            <option value="false" ${!value ? 'selected' : ''}>否 (false)</option>
+                        </select>
+                    `;
+                } else if (key === 'textStyle') {
+                    html += `
+                        <select id="param-${key}" style="width: 100%; padding: 6px 10px; border: 1px solid #333; border-radius: 4px; font-size: 13px; background: #0f0f23; color: #eee;">
+                            <option value="mixed" ${value === 'mixed' ? 'selected' : ''}>混合 (mixed)</option>
+                            <option value="phrase" ${value === 'phrase' ? 'selected' : ''}>词组 (phrase)</option>
+                            <option value="sentence" ${value === 'sentence' ? 'selected' : ''}>句子 (sentence)</option>
+                        </select>
+                    `;
+                } else {
+                    html += `
+                        <input 
+                            type="number" 
+                            id="param-${key}" 
+                            value="${value}"
+                            style="width: 100%; padding: 6px 10px; border: 1px solid #333; border-radius: 4px; font-size: 13px; background: #0f0f23; color: #eee;"
+                        />
+                    `;
+                }
+                
+                html += `</div>`;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function collectAIParameters() {
+            const config = aiPromptsState.prompts[aiPromptsState.currentScenario];
+            const parameters = {};
+            
+            // 收集积分消耗
+            const creditsCostElement = document.getElementById('param-creditsCost');
+            if (creditsCostElement) {
+                parameters.creditsCost = parseInt(creditsCostElement.value) || 10;
+            }
+            
+            // 收集其他参数
+            if (config.parameters) {
+                Object.keys(config.parameters).forEach(key => {
+                    if (key === 'creditsCost') return; // 已处理
+                    
+                    const element = document.getElementById(`param-${key}`);
+                    if (element) {
+                        const type = typeof config.parameters[key];
+                        if (type === 'boolean') {
+                            parameters[key] = element.value === 'true';
+                        } else if (type === 'number') {
+                            parameters[key] = parseInt(element.value) || config.parameters[key];
+                        } else {
+                            parameters[key] = element.value;
+                        }
+                    }
+                });
+            }
+            
+            return parameters;
+        }
+
+        function extractDimensions(prompt) {
+            const match = prompt.match(/框架[:：]([^\n]+)/);
+            if (match) {
+                return match[1].split(/[、,，]/).map(d => d.trim()).filter(d => d);
+            }
+            return [];
+        }
+
+        async function saveAIPrompt() {
+            if (!aiPromptsState.currentScenario) {
+                showToast('请先选择一个场景');
+                return;
+            }
+
+            const systemPrompt = document.getElementById('ai-prompt-editor').value.trim();
+            
+            if (!systemPrompt) {
+                showToast('系统提示词不能为空');
+                return;
+            }
+
+            const parameters = collectAIParameters();
+
+            try {
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/prompts/${aiPromptsState.currentScenario}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        systemPrompt,
+                        frameworkDimensions: extractDimensions(systemPrompt),
+                        parameters
+                    })
+                });
+
+                const result = await res.json();
+
+                if (result.success) {
+                    showToast('✓ 配置已保存并立即生效');
+                    await loadAIPrompts();
+                    loadAIScenario(aiPromptsState.currentScenario);
+                } else {
+                    showToast('保存失败: ' + (result.error?.message || result.error));
+                }
+            } catch (err) {
+                console.error('保存失败:', err);
+                showToast('保存失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function testAIPrompt() {
+            if (!aiPromptsState.currentScenario) {
+                showToast('请先选择一个场景');
+                return;
+            }
+
+            const systemPrompt = document.getElementById('ai-prompt-editor').value.trim();
+            
+            if (!systemPrompt) {
+                showToast('系统提示词不能为空');
+                return;
+            }
+
+            const userPrompt = prompt('请输入测试内容:', '分析小米品牌的市场定位');
+            if (!userPrompt) return;
+
+            try {
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/prompts/test`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        scenario: aiPromptsState.currentScenario,
+                        systemPrompt,
+                        userPrompt
+                    })
+                });
+
+                const result = await res.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    showAITestResult(data, userPrompt);
+                    
+                    const nodeCount = data.cards?.length || data.nodes?.length || 0;
+                    const connCount = data.connections?.length || 0;
+                    
+                    showToast(`✓ 生成了 ${nodeCount} 个节点，${connCount} 个连接，耗时 ${data.duration}ms`);
+                } else {
+                    showToast('测试失败: ' + (result.error?.message || result.error));
+                }
+            } catch (err) {
+                console.error('测试失败:', err);
+                showToast('测试失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function showAITestResult(data, userPrompt) {
+            const panel = document.getElementById('ai-test-result-panel');
+            const content = document.getElementById('ai-test-result-content');
+            
+            const cards = data.cards || [];
+            const nodes = data.nodes || [];
+            const connections = data.connections || [];
+            const items = cards.length > 0 ? cards : nodes;
+            
+            const tree = buildAITree(items, connections);
+            
+            let html = `
+                <div style="margin-bottom: 15px; padding: 15px; background: #1a1a2e; border-radius: 6px;">
+                    <div style="font-size: 14px; color: #888; margin-bottom: 10px;">
+                        <strong>测试提示:</strong> ${userPrompt}
+                    </div>
+                    <div style="display: flex; gap: 20px; font-size: 13px; color: #666;">
+                        <span>📊 节点数: <strong style="color: #4CAF50;">${items.length}</strong></span>
+                        <span>🔗 连接数: <strong style="color: #4CAF50;">${connections.length}</strong></span>
+                        <span>⏱️ 耗时: <strong style="color: #4CAF50;">${data.duration}ms</strong></span>
+                        <span>🤖 提供商: <strong style="color: #4CAF50;">${data.provider}</strong></span>
+                    </div>
+                </div>
+                
+                <div style="background: #1a1a2e; border-radius: 6px; padding: 15px; max-height: 500px; overflow-y: auto;">
+                    <h5 style="font-size: 14px; color: #eee; margin-bottom: 10px;">思维导图结构预览</h5>
+                    ${renderAITree(tree)}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function buildAITree(items, connections) {
+            if (items.length === 0) return [];
+            
+            const nodes = items.map(item => ({
+                id: item.id,
+                text: item.content || item.text || item.title || '',
+                level: item.level !== undefined ? item.level : 0,
+                parentId: item.parentId || null
+            }));
+            
+            const nodeMap = new Map();
+            nodes.forEach(node => {
+                nodeMap.set(node.id, { ...node, children: [] });
+            });
+            
+            const roots = [];
+            nodes.forEach(node => {
+                const nodeObj = nodeMap.get(node.id);
+                
+                if (node.parentId && nodeMap.has(node.parentId)) {
+                    nodeMap.get(node.parentId).children.push(nodeObj);
+                } else {
+                    roots.push(nodeObj);
+                }
+            });
+            
+            return roots;
+        }
+
+        function renderAITree(nodes, level = 0) {
+            if (!nodes || nodes.length === 0) return '';
+            
+            const indent = level * 20;
+            const colors = ['#4CAF50', '#7ED321', '#F5A623', '#BD10E0', '#50E3C2'];
+            const color = colors[level % colors.length];
+            
+            return nodes.map(node => {
+                const hasChildren = node.children && node.children.length > 0;
+                const icon = level === 0 ? '📌' : (hasChildren ? '📂' : '📄');
+                
+                return `
+                    <div style="margin-bottom: 8px;">
+                        <div style="
+                            padding: 8px 12px;
+                            margin-left: ${indent}px;
+                            background: ${level === 0 ? color + '15' : '#0f0f23'};
+                            border-left: 3px solid ${color};
+                            border-radius: 4px;
+                            font-size: 13px;
+                            color: #eee;
+                        ">
+                            ${icon} ${node.text}
+                        </div>
+                        ${hasChildren ? renderAITree(node.children, level + 1) : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function closeAITestResult() {
+            document.getElementById('ai-test-result-panel').style.display = 'none';
+        }
+
+        function resetAIPrompt() {
+            if (!aiPromptsState.currentScenario) return;
+            
+            if (confirm('确定要重置为上次保存的内容吗?')) {
+                document.getElementById('ai-prompt-editor').value = aiPromptsState.originalPrompt;
+                showToast('✓ 已重置');
+            }
+        }
+
+        // ===== API 配置管理 =====
+        let apiConfigState = {
+            currentConfig: null,
+            originalApiKey: '',
+            modelOptions: {}
+        };
+
+        async function loadModelOptions() {
+            try {
+                const { data } = await apiCall('/ai/capabilities');
+                const modelOptions = {};
+                if (data && data.providers) {
+                    for (const provider of data.providers) {
+                        const providerData = data.providers.find(p => p.id === provider.id);
+                    }
+                }
+            } catch (e) {
+                console.warn('从后端加载模型选项失败，使用本地默认值:', e);
+            }
+            if (Object.keys(apiConfigState.modelOptions).length === 0) {
+                apiConfigState.modelOptions = {
+                    zhipu: [
+                        { value: 'glm-4-plus', label: 'GLM-4-Plus (推荐)' },
+                        { value: 'glm-4-0520', label: 'GLM-4-0520' },
+                        { value: 'glm-4', label: 'GLM-4' },
+                        { value: 'glm-4-air', label: 'GLM-4-Air' },
+                        { value: 'glm-4-airx', label: 'GLM-4-AirX' },
+                        { value: 'glm-4-flash', label: 'GLM-4-Flash' }
+                    ],
+                    deepseek: [
+                        { value: 'deepseek-chat', label: 'DeepSeek-Chat (推荐)' },
+                        { value: 'deepseek-reasoner', label: 'DeepSeek-Reasoner' }
+                    ]
+                };
+            }
+        }
+
+        async function showApiConfig() {
+            document.getElementById('apiConfigModal').style.display = 'flex';
+            await loadModelOptions();
+            await loadApiConfig();
+        }
+
+        function closeApiConfig() {
+            document.getElementById('apiConfigModal').style.display = 'none';
+        }
+
+        function updateModelOptions() {
+            const provider = document.getElementById('apiProvider').value;
+            const modelSelect = document.getElementById('apiModel');
+            
+            const options = apiConfigState.modelOptions[provider] || [];
+            modelSelect.innerHTML = options.map(opt => 
+                `<option value="${opt.value}">${opt.label}</option>`
+            ).join('');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const button = event.target;
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                button.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                button.textContent = '👁️';
+            }
+        }
+
+        function maskApiKey(apiKey) {
+            if (!apiKey || apiKey.length < 12) {
+                return '****';
+            }
+            const prefix = apiKey.substring(0, 4);
+            const suffix = apiKey.substring(apiKey.length - 4);
+            return `${prefix}****...****${suffix}`;
+        }
+
+        async function loadApiConfig() {
+            try {
+                showLoading(true);
+                const { data } = await apiCall('/ai/config');
+                
+                apiConfigState.currentConfig = data;
+                
+                // 填充表单
+                document.getElementById('apiProvider').value = data.provider || 'zhipu';
+                updateModelOptions();
+                
+                const providerConfig = data[data.provider] || {};
+                
+                // 显示脱敏的 API Key
+                if (providerConfig.apiKey) {
+                    apiConfigState.originalApiKey = providerConfig.apiKey;
+                    document.getElementById('apiKeyHint').innerHTML = `当前: <span style="color: #4CAF50;">${maskApiKey(providerConfig.apiKey)}</span>`;
+                    document.getElementById('apiKey').placeholder = '留空则保持不变';
+                } else {
+                    document.getElementById('apiKeyHint').textContent = '当前: 未配置';
+                    document.getElementById('apiKey').placeholder = '输入 API Key (以 sk- 开头)';
+                }
+                
+                document.getElementById('apiModel').value = providerConfig.model || (apiConfigState.modelOptions[data.provider] || [{}])[0].value;
+                document.getElementById('apiMaxTokens').value = providerConfig.maxTokens || 4000;
+                document.getElementById('apiTemperature').value = providerConfig.temperature || 0.7;
+                document.getElementById('apiTimeout').value = (data.timeout || 120000) / 1000;
+                
+            } catch (err) {
+                console.error('加载 API 配置失败:', err);
+                showToast('加载配置失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function validateApiConfig(config) {
+            const errors = [];
+            
+            // 验证提供商
+            if (!['zhipu', 'deepseek'].includes(config.provider)) {
+                errors.push('无效的 AI 提供商');
+            }
+            
+            // 验证 API Key 格式（如果提供了新的）
+            const apiKey = config[config.provider]?.apiKey;
+            if (apiKey && !apiKey.startsWith('sk-')) {
+                errors.push('API Key 格式无效（应以 sk- 开头）');
+            }
+            
+            // 验证 maxTokens
+            const maxTokens = config[config.provider]?.maxTokens;
+            if (!maxTokens || maxTokens < 100 || maxTokens > 32000) {
+                errors.push('maxTokens 应在 100-32000 之间');
+            }
+            
+            // 验证 temperature
+            const temperature = config[config.provider]?.temperature;
+            if (temperature < 0 || temperature > 1) {
+                errors.push('temperature 应在 0-1 之间');
+            }
+            
+            // 验证 timeout
+            const timeout = config.timeout;
+            if (!timeout || timeout < 10000 || timeout > 300000) {
+                errors.push('超时时间应在 10-300 秒之间');
+            }
+            
+            return errors;
+        }
+
+        async function saveApiConfig() {
+            try {
+                const provider = document.getElementById('apiProvider').value;
+                const apiKeyInput = document.getElementById('apiKey').value.trim();
+                const model = document.getElementById('apiModel').value;
+                const maxTokens = parseInt(document.getElementById('apiMaxTokens').value);
+                const temperature = parseFloat(document.getElementById('apiTemperature').value);
+                const timeout = parseInt(document.getElementById('apiTimeout').value) * 1000;
+                
+                // 构建配置对象
+                const config = {
+                    provider,
+                    [provider]: {
+                        model,
+                        maxTokens,
+                        temperature
+                    },
+                    timeout
+                };
+                
+                // 只有在输入了新的 API Key 时才包含它
+                if (apiKeyInput) {
+                    config[provider].apiKey = apiKeyInput;
+                }
+                
+                // 前端验证
+                const errors = validateApiConfig(config);
+                if (errors.length > 0) {
+                    showToast('验证失败: ' + errors.join('; '));
+                    return;
+                }
+                
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/config`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast('✓ 配置已保存！请在服务器上执行以下命令重启服务：\npm2 restart flumind-backend');
+                    closeApiConfig();
+                    
+                    // 清空输入框
+                    document.getElementById('apiKey').value = '';
+                } else {
+                    showToast('保存失败: ' + (result.error?.message || result.error));
+                }
+            } catch (err) {
+                console.error('保存 API 配置失败:', err);
+                showToast('保存失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function testApiConnection() {
+            try {
+                const provider = document.getElementById('apiProvider').value;
+                const apiKeyInput = document.getElementById('apiKey').value.trim();
+                const model = document.getElementById('apiModel').value;
+                
+                // 如果没有输入新的 API Key，使用当前配置的
+                const apiKey = apiKeyInput || apiConfigState.originalApiKey;
+                
+                if (!apiKey) {
+                    showToast('请先配置 API Key');
+                    return;
+                }
+                
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/config/test`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        provider,
+                        apiKey,
+                        model
+                    })
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast(`✓ 连接成功！响应时间: ${result.data.responseTime}ms`);
+                } else {
+                    showToast('连接失败: ' + (result.error?.message || result.error));
+                }
+            } catch (err) {
+                console.error('测试连接失败:', err);
+                showToast('测试失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // ===== 新增场景功能 =====
+        function showAddScenarioModal() {
+            document.getElementById('addScenarioModal').style.display = 'flex';
+            // 清空表单
+            document.getElementById('newScenarioId').value = '';
+            document.getElementById('newScenarioName').value = '';
+            document.getElementById('newScenarioPrompt').value = '';
+            document.getElementById('newScenarioDimensions').value = '';
+        }
+
+        function closeAddScenarioModal() {
+            document.getElementById('addScenarioModal').style.display = 'none';
+        }
+
+        function validateScenarioId(scenarioId) {
+            // 场景标识符只能包含小写字母、数字和连字符
+            const pattern = /^[a-z0-9-]+$/;
+            return pattern.test(scenarioId);
+        }
+
+        async function createNewScenario() {
+            try {
+                // 获取表单数据
+                const scenarioId = document.getElementById('newScenarioId').value.trim();
+                const scenarioName = document.getElementById('newScenarioName').value.trim();
+                const systemPrompt = document.getElementById('newScenarioPrompt').value.trim();
+                const dimensionsInput = document.getElementById('newScenarioDimensions').value.trim();
+                
+                // 验证必填字段
+                if (!scenarioId) {
+                    showToast('请输入场景标识符');
+                    document.getElementById('newScenarioId').focus();
+                    return;
+                }
+                
+                if (!validateScenarioId(scenarioId)) {
+                    showToast('场景标识符格式无效，只能包含小写字母、数字和连字符');
+                    document.getElementById('newScenarioId').focus();
+                    return;
+                }
+                
+                if (!scenarioName) {
+                    showToast('请输入场景名称');
+                    document.getElementById('newScenarioName').focus();
+                    return;
+                }
+                
+                if (!systemPrompt) {
+                    showToast('请输入系统提示词');
+                    document.getElementById('newScenarioPrompt').focus();
+                    return;
+                }
+                
+                // 处理框架维度
+                let frameworkDimensions = [];
+                if (dimensionsInput) {
+                    // 手动输入的维度
+                    frameworkDimensions = dimensionsInput.split(/[,，、]/).map(d => d.trim()).filter(d => d);
+                } else {
+                    // 尝试从提示词中自动提取
+                    frameworkDimensions = extractDimensions(systemPrompt);
+                }
+                
+                // 默认参数配置
+                const defaultParameters = {
+                    nodeCount: { min: 5, max: 15 },
+                    maxLevel: 3,
+                    temperature: 0.7
+                };
+                
+                showLoading(true);
+                console.log('[新增场景] 开始创建:', { scenarioId, scenarioName });
+                
+                const res = await fetch(`${API_BASE}/ai/prompts`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        scenario: scenarioId,
+                        scenarioName: scenarioName,
+                        systemPrompt: systemPrompt,
+                        frameworkDimensions: frameworkDimensions,
+                        parameters: defaultParameters
+                    })
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast(`✓ 场景 "${scenarioName}" 创建成功！`);
+                    closeAddScenarioModal();
+                    
+                    // 重新加载场景列表
+                    await loadAIPrompts();
+                    
+                    // 自动选择新创建的场景
+                    loadAIScenario(scenarioId);
+                } else {
+                    if (result.error?.code === 'SCENARIO_EXISTS') {
+                        showToast('场景标识符已存在，请使用其他标识符');
+                    } else {
+                        showToast('创建失败: ' + (result.error?.message || result.error));
+                    }
+                }
+            } catch (err) {
+                console.error('[新增场景] 创建失败:', err);
+                showToast('创建失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // ===== 删除场景 =====
+        async function deleteScenario(scenario) {
+            const config = aiPromptsState.prompts[scenario];
+            
+            if (!confirm(`确定要删除场景 "${config.name}" 吗？\n\n⚠️ 删除后无法恢复！`)) {
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/prompts/${scenario}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`
+                    }
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast('✓ 场景已删除');
+                    await loadAIPrompts();
+                } else {
+                    showToast('删除失败: ' + (result.error?.message || '未知错误'));
+                }
+            } catch (err) {
+                console.error('删除场景失败:', err);
+                showToast('删除失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // ===== 重命名场景 =====
+        async function renameScenario(scenario) {
+            const config = aiPromptsState.prompts[scenario];
+            const newName = prompt(`请输入新的场景名称：`, config.name);
+            
+            if (!newName || newName.trim() === '' || newName === config.name) {
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const res = await fetch(`${API_BASE}/ai/prompts/${scenario}/rename`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        scenarioName: newName.trim()
+                    })
+                });
+                
+                const result = await res.json();
+                
+                if (result.success) {
+                    showToast(`✓ 场景已重命名为 "${result.data.newName}"`);
+                    await loadAIPrompts();
+                    loadAIScenario(scenario);
+                } else {
+                    showToast('重命名失败: ' + (result.error?.message || '未知错误'));
+                }
+            } catch (err) {
+                console.error('重命名场景失败:', err);
+                showToast('重命名失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        document.getElementById('adminPassword').addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+        
+        // ===== 系统配置管理 =====
+        
+        // 加载系统配置
+        async function loadSystemConfig() {
+            await loadHintText();
+            await loadPosterPreview();
+            await loadQrcodePreview();
+        }
+        
+        // 加载首页提示文本
+        async function loadHintText() {
+            try {
+                const response = await apiCall('/system-config/hint-text');
+                if (response.success && response.data) {
+                    document.getElementById('hintText').value = response.data.text || '';
+                    document.getElementById('hintLink').value = response.data.link || '';
+                }
+            } catch (err) {
+                console.error('加载提示文本失败:', err);
+            }
+        }
+        
+        // 保存首页提示文本
+        async function saveHintText() {
+            const text = document.getElementById('hintText').value.trim();
+            const link = document.getElementById('hintLink').value.trim();
+            
+            if (!text) {
+                showToast('请输入提示文本');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const response = await apiCall('/system-config/hint-text', {
+                    method: 'POST',
+                    body: JSON.stringify({ text, link })
+                });
+                
+                if (response.success) {
+                    showToast('✅ 提示文本已保存');
+                } else {
+                    showToast('❌ 保存失败: ' + (response.error || '未知错误'));
+                }
+            } catch (err) {
+                console.error('保存提示文本失败:', err);
+                showToast('❌ 保存失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // 加载海报预览
+        async function loadPosterPreview() {
+            try {
+                const response = await fetch('/images/referral-poster.png');
+                if (response.ok) {
+                    document.getElementById('posterImage').src = '/images/referral-poster.png?' + Date.now();
+                    document.getElementById('posterImage').style.display = 'block';
+                    document.getElementById('posterPlaceholder').style.display = 'none';
+                } else {
+                    document.getElementById('posterPlaceholder').textContent = '海报文件不存在';
+                    document.getElementById('posterImage').style.display = 'none';
+                }
+            } catch (err) {
+                document.getElementById('posterPlaceholder').textContent = '加载失败';
+                document.getElementById('posterImage').style.display = 'none';
+            }
+        }
+        
+        // 上传海报
+        async function uploadPoster() {
+            const fileInput = document.getElementById('posterFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showToast('请先选择图片文件');
+                return;
+            }
+            
+            if (!file.type.startsWith('image/')) {
+                showToast('请选择图片文件');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const formData = new FormData();
+                formData.append('poster', file);
+                
+                const response = await fetch('/api/admin/system-config/poster', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('adminToken')}`
+                    },
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('✅ 海报已更新');
+                    await loadPosterPreview();
+                    fileInput.value = '';
+                } else {
+                    showToast('❌ 上传失败: ' + (result.error || '未知错误'));
+                }
+            } catch (err) {
+                console.error('上传海报失败:', err);
+                showToast('❌ 上传失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // 下载海报
+        async function downloadPoster() {
+            try {
+                const response = await fetch('/images/referral-poster.png');
+                if (!response.ok) {
+                    showToast('❌ 海报文件不存在');
+                    return;
+                }
+                
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `referral-poster-${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showToast('✅ 海报已下载');
+            } catch (err) {
+                console.error('下载海报失败:', err);
+                showToast('❌ 下载失败: ' + err.message);
+            }
+        }
+        
+        // 上传打赏二维码
+        async function uploadDonationQrcode() {
+            const fileInput = document.getElementById('qrcodeFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showToast('请先选择二维码图片');
+                return;
+            }
+            
+            // 验证文件类型
+            const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+            if (!allowedTypes.includes(file.type)) {
+                showToast('请选择 PNG、JPG 或 SVG 格式的图片');
+                return;
+            }
+            
+            // 验证文件大小 (2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('图片大小不能超过 2MB');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const formData = new FormData();
+                formData.append('qrcode', file);
+                
+                const response = await fetch('/api/admin/system-config/donation-qrcode', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('adminToken')}`
+                    },
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('✅ 打赏二维码已更新');
+                    await loadQrcodePreview();
+                    fileInput.value = '';
+                } else {
+                    showToast('❌ 上传失败: ' + (result.error || '未知错误'));
+                }
+            } catch (err) {
+                console.error('上传二维码失败:', err);
+                showToast('❌ 上传失败: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // 下载打赏二维码
+        async function downloadDonationQrcode() {
+            try {
+                // 尝试不同的文件扩展名
+                const extensions = ['png', 'jpg', 'svg'];
+                let found = false;
+                
+                for (const ext of extensions) {
+                    try {
+                        const response = await fetch(`/images/donation-qrcode.${ext}`);
+                        if (response.ok) {
+                            const blob = await response.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `donation-qrcode-${Date.now()}.${ext}`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                            
+                            showToast('✅ 二维码已下载');
+                            found = true;
+                            break;
+                        }
+                    } catch (err) {
+                        // 继续尝试下一个扩展名
+                    }
+                }
+                
+                if (!found) {
+                    showToast('❌ 二维码文件不存在');
+                }
+            } catch (err) {
+                console.error('下载二维码失败:', err);
+                showToast('❌ 下载失败: ' + err.message);
+            }
+        }
+        
+        // 加载二维码预览
+        async function loadQrcodePreview() {
+            const qrcodeImage = document.getElementById('qrcodeImage');
+            const qrcodePlaceholder = document.getElementById('qrcodePlaceholder');
+            
+            // 尝试不同的文件扩展名
+            const extensions = ['png', 'jpg', 'svg'];
+            let found = false;
+            
+            for (const ext of extensions) {
+                try {
+                    const response = await fetch(`/images/donation-qrcode.${ext}?t=${Date.now()}`);
+                    if (response.ok) {
+                        qrcodeImage.src = `/images/donation-qrcode.${ext}?t=${Date.now()}`;
+                        qrcodeImage.style.display = 'block';
+                        qrcodePlaceholder.style.display = 'none';
+                        found = true;
+                        break;
+                    }
+                } catch (err) {
+                    // 继续尝试下一个扩展名
+                }
+            }
+            
+            if (!found) {
+                qrcodeImage.style.display = 'none';
+                qrcodePlaceholder.style.display = 'block';
+                qrcodePlaceholder.textContent = '暂无二维码';
+            }
+        }
+        
+        // ===== 为列标题添加点击事件监听（使用事件委托） =====
+        document.addEventListener('DOMContentLoaded', () => {
+            // 使用事件委托在用户表格的 thead 上监听点击事件
+            const usersTable = document.querySelector('#usersSection table thead');
+            if (usersTable) {
+                usersTable.addEventListener('click', (e) => {
+                    // 查找被点击的元素或其父元素是否是 .sortable
+                    const sortableHeader = e.target.closest('.sortable');
+                    if (sortableHeader) {
+                        const column = sortableHeader.dataset.sort;
+                        if (column) {
+                            handleSortClick(column);
+                        }
+                    }
+                });
+            }
+            
+            // 页面加载时更新排序 UI 状态
+            updateSortUI();
+        });
+    </script>
+</body>
+</html>
