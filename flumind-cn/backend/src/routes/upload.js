@@ -5,7 +5,7 @@
  */
 
 const express = require('express');
-const { authenticateToken, requirePremium, createUserRateLimit } = require('../middlewares/auth');
+const { authenticateToken, createUserRateLimit } = require('../middlewares/auth');
 const {
   uploadSingleFile,
   uploadMultipleFiles,
@@ -100,7 +100,6 @@ router.post('/image',
  */
 router.post('/multiple',
   authenticateToken,
-  requirePremium,
   uploadRateLimit,
   uploadMultipleFiles
 );
@@ -139,7 +138,6 @@ router.delete('/:filename',
  */
 router.get('/stats',
   authenticateToken,
-  requirePremium,
   getStats
 );
 
@@ -150,7 +148,6 @@ router.get('/stats',
  */
 router.post('/cleanup',
   authenticateToken,
-  requirePremium,
   cleanup
 );
 

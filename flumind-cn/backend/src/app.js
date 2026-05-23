@@ -10,19 +10,13 @@ const morgan = require('morgan');
 const path = require('path');
 const { ensureUploadDir } = require('./services/fileStorage');
 
-// 导入路由
-const authRoutes = require('./routes/auth');
+// 导入路由（本地版：保留 Board/Share/AI/Upload 核心，移除认证/积分/会员/推荐）
 const boardRoutes = require('./routes/boards');
 const shareRoutes = require('./routes/share');
 const uploadRoutes = require('./routes/upload');
 const adminRoutes = require('./routes/admin');
-const inviteRoutes = require('./routes/invite');
 const feedbackRoutes = require('./routes/feedback');
-const referralRoutes = require('./routes/referral');
-const adminReferralRoutes = require('./routes/adminReferral');
 const aiRoutes = require('./routes/ai');
-const memberRoutes = require('./routes/member');
-const creditsRoutes = require('./routes/credits');
 const storageRoutes = require('./routes/storage');
 
 // 创建 Express 应用
@@ -85,20 +79,14 @@ app.get('/health', (req, res) => {
   });
 });
 
-// API 路由
-app.use('/api/auth', authRoutes);
+// API 路由（本地版）
 app.use('/api/boards', boardRoutes);
 app.use('/api/share', shareRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/invite', inviteRoutes);
 app.use('/api/feedback', feedbackRoutes);
-app.use('/api/referral', referralRoutes);
-app.use('/api/admin/referral', adminReferralRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/ai/context', require('./routes/aiContext'));
-app.use('/api/member', memberRoutes);
-app.use('/api/credits', creditsRoutes);
 app.use('/api/storage', storageRoutes);
 app.use('/api/prompt-assets', require('./routes/promptAssets'));
 
@@ -162,27 +150,6 @@ app.use((error, req, res, next) => {
       error: {
         code: 'FOREIGN_KEY_ERROR',
         message: '关联数据不存在'
-      }
-    });
-  }
-
-  // JWT 错误
-  if (error.name === 'JsonWebTokenError') {
-    return res.status(403).json({
-      success: false,
-      error: {
-        code: 'INVALID_TOKEN',
-        message: '无效的认证令牌'
-      }
-    });
-  }
-
-  if (error.name === 'TokenExpiredError') {
-    return res.status(403).json({
-      success: false,
-      error: {
-        code: 'TOKEN_EXPIRED',
-        message: '认证令牌已过期'
       }
     });
   }

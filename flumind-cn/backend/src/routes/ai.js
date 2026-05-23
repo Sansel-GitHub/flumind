@@ -12,7 +12,6 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middlewares/auth');
 const { requireAIPermission } = require('../middlewares/aiPermission');
-const { checkAICredits } = require('../middlewares/credits');
 const aiController = require('../controllers/aiController');
 const aiExpansionController = require('../controllers/aiExpansionController');
 
@@ -21,11 +20,11 @@ router.use(requireAIPermission);
 
 router.get('/scenarios', aiController.getScenarios);
 
-router.post('/expand', checkAICredits, aiExpansionController.expandNode);
+router.post('/expand', aiExpansionController.expandNode);
 router.get('/expansion/history', aiExpansionController.getExpansionHistory);
 router.get('/expansion/stats', aiExpansionController.getExpansionStats);
 
-router.post('/cards/execute', checkAICredits, aiController.executeAICard);
+router.post('/cards/execute', aiController.executeAICard);
 
 router.post('/connections/validate', aiController.validateConnection);
 router.post('/connections/analyze', aiController.analyzeConnections);
