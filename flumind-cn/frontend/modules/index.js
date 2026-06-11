@@ -19,11 +19,6 @@ export { getCardRect, generateReferenceLines } from './utils/card-helpers.js';
 // ===== 常量 =====
 export { CardStatus } from './constants/card-status.js';
 
-// ===== AI 模块 =====
-export { ContextCollector } from './ai/context-collector.js';
-export { AIExpansionDialog } from './ai/expansion-dialog.js';
-export { AIExpansionRenderer } from './ai/expansion-renderer.js';
-
 // ===== 动画模块 =====
 export { FocusAnimationController } from './animation/focus-animation.js';
 
@@ -47,9 +42,6 @@ export {
 
 // ===== UI 模块 =====
 export { ResponsiveUI } from './ui/responsive-ui.js';
-
-// ===== 路由模块 =====
-export { SemanticRouter, RouteType } from './router/semantic-router.js';
 
 // ===== 服务模块 =====
 export { ExecutionResult, ResultType } from './services/execution-result.js';

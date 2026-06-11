@@ -11,12 +11,12 @@ const BoardModel = require('./Board');
 const ShareTokenModel = require('./ShareToken');
 const FeedbackModel = require('./Feedback');
 const AIGenerationLogModel = require('./AIGenerationLog');
-const AIPromptConfig = require('./AIPromptConfig');
+const AIPromptConfigModel = require('./AIPromptConfig');
+// AIPromptConfig uses global sequelize.define, not factory pattern — just import directly
 const AIExpansionLogModel = require('./AIExpansionLog');
 const UserSettingsModel = require('./UserSettings');
 const AIExecutionHistoryModel = require('./AIExecutionHistory');
 const ContextMemoryModel = require('./ContextMemory');
-const PromptAssetModel = require('./PromptAsset');
 const UserAssetModel = require('./UserAsset');
 
 // 初始化模型
@@ -26,11 +26,10 @@ const ShareToken = ShareTokenModel(sequelize);
 const Feedback = FeedbackModel(sequelize);
 const AIGenerationLog = AIGenerationLogModel(sequelize);
 const AIExpansionLog = AIExpansionLogModel(sequelize);
-const AIPromptConfig = AIPromptConfig(sequelize);
+const AIPromptConfig = AIPromptConfigModel; // direct class, not factory
 const UserSettings = UserSettingsModel(sequelize);
 const AIExecutionHistory = AIExecutionHistoryModel(sequelize);
 const ContextMemory = ContextMemoryModel(sequelize);
-const PromptAsset = PromptAssetModel(sequelize);
 const UserAsset = UserAssetModel(sequelize);
 
 // 存储所有模型的对象
@@ -45,7 +44,6 @@ const models = {
   UserSettings,
   AIExecutionHistory,
   ContextMemory,
-  PromptAsset,
   UserAsset
 };
 

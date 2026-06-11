@@ -8,8 +8,7 @@
 class PermissionChecker {
     static isAdmin(userEmail) {
         if (!userEmail) return false;
-        const adminEmails = ['sansel@zhiyubrand.com', 'b@11.com'];
-        return adminEmails.includes(userEmail.toLowerCase());
+        return false;
     }
 
     static canUseAIFeature(user) {

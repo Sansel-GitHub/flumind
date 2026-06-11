@@ -42,8 +42,7 @@ class UIManager {
 
     isAdmin(user) {
         if (!user || !user.email) return false;
-        const adminEmails = ['sansel@zhiyubrand.com'];
-        return adminEmails.includes(user.email.toLowerCase());
+        return false;
     }
 
     updateUIForLoggedInUser(user) {
@@ -159,7 +158,6 @@ class UIManager {
         menu.innerHTML = `
             <button data-action="rename-board" data-board-id="${boardId}" data-title="${title}">重命名</button>
             <button data-action="duplicate-board" data-board-id="${boardId}">复制</button>
-            <button data-action="share-board" data-board-id="${boardId}">分享</button>
             <button data-action="delete-board" data-board-id="${boardId}" data-title="${title}" class="danger">删除</button>
         `;
         document.body.appendChild(menu);

@@ -71,7 +71,7 @@
     <div class="toolbar">
         <div class="toolbar-left">
             <h1 class="logo"><span class="logo-text">Flumind</span></h1>
-            <span class="hint">N或双击创建 | shift多选与框选 | 右键卡片探索功能 | <a href="https://zhiyubrand.feishu.cn/wiki/FSQGwo0PNin45Ck8v26crdnanRT?from=from_copylink" target="_blank" style="color: inherit; text-decoration: none;">💡快捷键列表</a></span>
+            <span class="hint">N 或双击创建卡片 | Shift 多选与框选 | 右键探索更多功能</span>
         </div>
         <div class="toolbar-right">
             <!-- 保存按钮放在最左边 -->
@@ -97,7 +97,6 @@
             <div class="toolbar-divider"></div>
             <button class="btn" id="myBoardsBtn">我的</button>
             <button class="btn" id="exportBtn">📤 导出</button>
-            <button class="btn" id="shareBtn">分享</button>
             <button class="btn" id="presentBtn">演示</button>
         </div>
     </div>
@@ -270,10 +269,6 @@
             <span class="shortcut">Delete</span>
         </div>
         <div class="context-menu-divider"></div>
-        <div class="context-menu-item" data-action="create-ai-card" id="context-create-ai-card" style="display: none;">
-            <span>✨ AI追问</span>
-            <span class="shortcut"></span>
-        </div>
         <div class="context-menu-item with-icon" data-action="mark-fixed" id="context-mark-fixed" style="display: none;">
             <span class="menu-icon">🔒</span>
             <span>标记为固定条件</span>
@@ -306,10 +301,6 @@
         <div class="context-menu-item" data-action="partial-export" id="context-partial-export" style="display: none;">
             <span>📤 局部导出</span>
             <span class="shortcut">PNG</span>
-        </div>
-        <div class="context-menu-item" data-action="add-to-asset-library" id="context-add-to-asset">
-            <span>📦 加入资产库</span>
-            <span class="shortcut"></span>
         </div>
         <div class="context-menu-divider"></div>
         <div class="context-menu-item" data-action="create-group">
@@ -358,11 +349,7 @@
             <span>➕ 创建卡片</span>
             <span class="shortcut">N</span>
         </div>
-        <div class="context-menu-item" data-action="create-ai-card-canvas" id="canvas-create-ai-card" style="display: none;">
-            <span>✨ 新建 AI 卡片</span>
-            <span class="shortcut"></span>
-        </div>
-        <div class="context-menu-item" data-action="paste">
+<div class="context-menu-item" data-action="paste">
             <span>📋 粘贴</span>
             <span class="shortcut">Ctrl+V</span>
         </div>
@@ -391,130 +378,6 @@
         </div>
     </div>
 
-    <!-- 登录模态框 -->
-    <div id="auth-modal" class="auth-modal" style="display: none;">
-        <div class="auth-modal-backdrop"></div>
-        <div class="auth-modal-content">
-            <!-- 品牌区域 -->
-            <div class="auth-brand">
-                <div class="auth-brand-logo">Flumind</div>
-                <p class="auth-brand-subtitle">思想永远自由</p>
-            </div>
-            
-            <!-- 关闭按钮 -->
-            <button class="auth-modal-close" id="closeAuthModal">×</button>
-            
-            <!-- 表单区域 -->
-            <div class="auth-form-container">
-                <!-- 状态提示 -->
-                <div id="authStatus" class="auth-status-message"></div>
-                
-                <!-- 邮箱输入框 -->
-                <div class="auth-input-group">
-                    <span class="auth-input-icon">📧</span>
-                    <input type="email" id="authEmail" class="auth-input" placeholder="请输入邮箱">
-                </div>
-                
-                <!-- 密码输入框 -->
-                <div class="auth-input-group">
-                    <span class="auth-input-icon">🔒</span>
-                    <input type="password" id="authPassword" class="auth-input" placeholder="请输入密码（至少6位）">
-                    <button type="button" class="auth-password-toggle" id="togglePassword" title="显示/隐藏密码">
-                        <span class="toggle-icon">👁️</span>
-                    </button>
-                </div>
-                
-                <!-- 操作按钮 -->
-                <div class="auth-actions">
-                    <button class="auth-btn-primary" id="signInBtn">
-                        <span class="btn-text">登录</span>
-                        <span class="btn-loading" style="display: none;"></span>
-                    </button>
-                    <button class="auth-btn-secondary" id="signUpBtn">
-                        <span class="btn-text">注册账号</span>
-                        <span class="btn-loading" style="display: none;"></span>
-                    </button>
-                </div>
-                
-                <!-- 提示信息 -->
-                <p class="auth-hint-text">
-                    新用户？点击"注册账号"开始使用
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 升级会员模态框 -->
-    <div id="upgrade-modal" class="upgrade-modal" style="display: none;">
-        <div class="upgrade-modal-backdrop"></div>
-        <div class="upgrade-modal-content">
-            <button class="upgrade-modal-close" id="closeUpgradeModal">×</button>
-            
-            <div class="upgrade-header">
-                <div class="upgrade-icon">👑</div>
-                <h2>升级到体验版</h2>
-                <p class="current-board-count">支持开发者，让 Flumind 更好</p>
-            </div>
-
-            <div class="upgrade-benefits">
-                <div class="benefits-grid">
-                    <span class="benefit-item">✅ 无限白板（免费版也是无限）</span>
-                    <span class="benefit-item">✅ 云端同步（免费版也有）</span>
-                    <span class="benefit-item">✅ 高清导出（免费版也有，但左上角有 logo）</span>
-                </div>
-                <p style="margin-top: 16px; color: #666; font-size: 14px; text-align: center;">
-                    Flumind 对功能开发很克制<br>
-                    更多是帮助我们思考、交流和展示
-                </p>
-            </div>
-
-            <!-- 邀请码区域 -->
-            <div class="invite-code-section">
-                <div class="invite-code-title">🎫 使用邀请码体验更多功能</div>
-                <div class="invite-code-input-group">
-                    <input type="text" 
-                           id="inviteCodeInput" 
-                           placeholder="输入8位邀请码" 
-                           class="invite-code-input"
-                           maxlength="8"
-                           style="text-transform: uppercase;">
-                    <button id="redeemCodeBtn" class="btn-redeem">兑换</button>
-                </div>
-                <div id="inviteCodeStatus" class="invite-code-status"></div>
-                <p class="invite-code-hint">邀请码可以从社区获取</p>
-            </div>
-        </div>
-    </div>
-    <div id="share-modal" class="share-modal" style="display: none;">
-        <div class="share-modal-backdrop"></div>
-        <div class="share-modal-content">
-            <button class="share-modal-close" id="closeShareModal">×</button>
-            
-            <div class="share-header">
-                <div class="share-icon">🔗</div>
-                <h2>分享白板</h2>
-                <p>生成只读链接分享给他人</p>
-            </div>
-
-            <div class="share-generate">
-                <button class="btn btn-primary" id="generateShareBtn" style="width: 100%;">
-                    ✨ 生成分享链接
-                </button>
-            </div>
-
-            <div class="share-list-section">
-                <h3>已有分享链接</h3>
-                <div id="sharesList" class="shares-list">
-                    <div class="empty-shares">暂无分享链接</div>
-                </div>
-            </div>
-
-            <div class="share-footer">
-                <p>⚠️ 分享链接为只读模式，他人无法编辑您的白板</p>
-            </div>
-        </div>
-    </div>
-
     <!-- 我的白板侧边栏 -->
     <div id="boards-sidebar" class="boards-sidebar" style="display: none;">
         <div class="sidebar-content">
@@ -525,80 +388,20 @@
                 </div>
             </div>
             <div class="sidebar-body">
-                <!-- 登录前显示 -->
-                <div class="user-info-guest" id="userInfoGuest">
-                    <div class="sidebar-logo">Flumind</div>
-                    <div class="sidebar-slogan">思想永远自由</div>
-                    <div class="guest-message">登录以同步和备份您的白板</div>
-                    <button class="btn btn-primary" id="sidebarLoginBtn" style="width: 100%;">🔐 登录</button>
-                    <button class="btn btn-feedback" id="feedbackBtnGuest" style="width: 100%; margin-top: 12px;">💬 反馈</button>
-                </div>
-
-                <!-- 登录后显示 -->
-                <div class="user-info-logged" id="userInfoLogged" style="display: none;">
-                    <!-- 新建白板按钮 -->
+                <div class="user-info-logged" id="userInfoLogged">
                     <div class="sidebar-actions">
                         <button class="btn btn-primary" id="newBoardBtn" style="width: 100%;">+ 新建白板</button>
                     </div>
 
                     <div class="sidebar-divider"></div>
 
-                    <!-- 白板列表 -->
                     <div id="boardsList" class="boards-list">
                         <div class="loading">加载中...</div>
                     </div>
 
                     <div class="sidebar-divider"></div>
 
-                    <!-- 用户信息和退出登录（置底） -->
                     <div class="user-section-bottom">
-                        <div class="user-email" id="userEmailDisplay"></div>
-                        <!-- 会员状态加载中占位符 -->
-                        <div class="membership-loading" id="membershipLoading" style="opacity: 0.5;">
-                            <div class="membership-badge" style="background: #3a3f4b;">加载中...</div>
-                        </div>
-                        <!-- 免费用户徽章 -->
-                        <div class="membership-badge free" id="membershipBadge" data-action="show-upgrade-prompt" style="cursor: pointer; display: none;">免费版</div>
-                        
-                        <!-- 积分显示 -->
-                        <div id="creditsSection" class="credits-section" style="display: none;">
-                            <div class="credits-header">
-                                <span class="credits-label">⚡ 今日积分</span>
-                                <span class="credits-text" id="creditsText">100 / 100</span>
-                            </div>
-                            <div class="credits-progress-bar">
-                                <div class="credits-progress-fill" id="creditsProgressFill" style="width: 100%;"></div>
-                            </div>
-                            <div class="credits-tip">用于 AI 功能，每日重置</div>
-                        </div>
-                        
-                        <!-- 存储使用量显示 -->
-                        <div id="storageUsageSection" class="storage-usage-section" style="display: none;">
-                            <div class="storage-usage-header">
-                                <span class="storage-label">💾 存储空间</span>
-                                <span class="storage-text" id="storageUsageText">0 MB / 50 MB</span>
-                            </div>
-                            <div class="storage-progress-bar">
-                                <div class="storage-progress-fill" id="storageProgressFill" style="width: 0%;"></div>
-                            </div>
-                            <div class="storage-percentage" id="storagePercentage">0%</div>
-                        </div>
-                        
-                        <!-- 会员状态显示 -->
-                        <div id="userInviteSection" class="user-invite-section" style="display: none;">
-                            <div class="member-status-header">
-                                <span class="member-title">👑 体验版</span>
-                                <span class="member-expires" id="memberExpiresDate">到期: --</span>
-                            </div>
-                        </div>
-                        
-                        <!-- 邀请按钮 -->
-                        <button class="btn btn-invite" id="inviteBtn" style="width: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">🎁 参与推广</button>
-                        
-                        <!-- 升级按钮 -->
-                        <button class="btn btn-upgrade" id="upgradeBtn" style="width: 100%; display: none;">👑 升级</button>
-                        <button class="btn btn-feedback" id="feedbackBtn" style="width: 100%;">💬 反馈</button>
-                        <button class="btn btn-outline" id="sidebarLogoutBtn" style="width: 100%;">🚪 退出登录</button>
                     </div>
                 </div>
             </div>
@@ -608,96 +411,6 @@
     <!-- Toast 提示 -->
     <div id="toast" class="toast" style="display: none;"></div>
 
-    <!-- 邀请裂变弹窗 -->
-    <div id="referral-modal" class="referral-modal" style="display: none;">
-        <div class="referral-modal-backdrop"></div>
-        <div class="referral-modal-content">
-            <button class="referral-modal-close" id="closeReferralModal">×</button>
-            
-            <div class="referral-layout">
-                <!-- 左侧：海报 -->
-                <div class="referral-poster-side">
-                    <div class="poster-container">
-                        <img src="images/referral-poster.png" alt="推广海报" id="referralPosterImg">
-                    </div>
-                    <button id="downloadPosterBtn" class="btn-download-poster">⬇️ 下载海报</button>
-                </div>
-
-                <!-- 右侧：内容 -->
-                <div class="referral-content-side">
-                    <div class="referral-header">
-                        <div class="referral-icon">🎁</div>
-                        <h2>参与推广</h2>
-                        <p>每邀请一位新用户注册<br>获得容量 10MB 永久存储空间</p>
-                    </div>
-
-                    <div class="referral-link-section">
-                        <label>您的专属邀请链接</label>
-                        <div class="referral-link-input-group">
-                            <input type="text" id="referralLinkInput" class="referral-link-input" readonly>
-                            <button id="copyReferralLinkBtn" class="btn-copy">📋</button>
-                        </div>
-                    </div>
-
-                    <div class="referral-stats-section">
-                        <div class="referral-stats-grid">
-                            <div class="referral-stat-card">
-                                <div class="stat-value" id="totalInvites">0</div>
-                                <div class="stat-label">累计邀请</div>
-                            </div>
-                            <div class="referral-stat-card">
-                                <div class="stat-value" id="rewardDays">0</div>
-                                <div class="stat-label">获得容量</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 反馈模态框 -->
-    <div id="feedback-modal" class="feedback-modal" style="display: none;">
-        <div class="feedback-modal-backdrop"></div>
-        <div class="feedback-modal-content">
-            <div class="feedback-modal-header">
-                <h2>💬 反馈</h2>
-                <button class="feedback-modal-close" id="closeFeedbackModal">×</button>
-            </div>
-            <div class="feedback-modal-body">
-                <!-- 反馈类型选择 -->
-                <div class="feedback-type-group">
-                    <label class="feedback-type-option">
-                        <input type="radio" name="feedbackType" value="bug" checked>
-                        <span class="type-label">🐛 问题反馈</span>
-                    </label>
-                    <label class="feedback-type-option">
-                        <input type="radio" name="feedbackType" value="feature">
-                        <span class="type-label">💡 功能建议</span>
-                    </label>
-                    <label class="feedback-type-option">
-                        <input type="radio" name="feedbackType" value="general">
-                        <span class="type-label">📝 其他反馈</span>
-                    </label>
-                </div>
-                
-                <!-- 反馈内容 -->
-                <textarea id="feedbackContent" class="feedback-textarea" 
-                    placeholder="请描述您的问题或建议（至少10个字符）..." 
-                    minlength="10" required></textarea>
-                <div class="feedback-char-count">
-                    <span id="feedbackCharCount">0</span>/10 字符（最少）
-                </div>
-                
-                <!-- 联系方式（可选） -->
-                <input type="email" id="feedbackContact" class="feedback-input" 
-                    placeholder="邮箱（可选，用于后续联系）">
-            </div>
-            <div class="feedback-modal-footer">
-                <button class="btn" id="cancelFeedback">取消</button>
-                <button class="btn btn-primary" id="submitFeedback" disabled>提交</button>
-            </div>
-        </div>
     </div>
 
     <!-- 导入思维导图模态框 -->
@@ -822,21 +535,9 @@ Markdown 格式：
 
     <!-- 通知系统 -->
     <script type="module" src="notification-system.js"></script>
-    
-    <!-- AI 错误处理器 -->
-    <script type="module" src="ai-error-handler.js"></script>
-    
-    <!-- AI 加载状态管理器 -->
-    <script type="module" src="ai-loading-manager.js"></script>
-    
-    <!-- AI 功能集成 -->
-    <script type="module" src="ai-integration.js"></script>
 
-    <!-- API 客户端（替代 Supabase 集成） -->
+    <!-- API 客户端 -->
     <script type="module" src="api-client.js"></script>
-
-    <!-- 提示词资产库 -->
-    <script type="module" src="prompt-asset-library.js?v=20250322-2"></script>
 
     <!-- ES6 模块入口 -->
     <script type="module" src="app.js?v=20250328-5"></script>
@@ -844,10 +545,7 @@ Markdown 格式：
     <!-- WebSocket 管理器 -->
     <script type="module" src="websocket-manager.js?v=20250314-1"></script>
 
-    <!-- AI 调试面板 -->
-    <script type="module" src="ai-debug-panel.js"></script>
-
-    <!-- 测试文件（开发环境）- 已禁用，测试文件不存在 -->
+    <!-- 测试文件（开发环境）- 已禁用 -->
     <!-- <script src="tests/grid-alignment.test.js"></script>
     <script src="tests/smart-bezier.test.js"></script>
     <script src="tests/keyboard-direction-keys.test.js"></script> -->

@@ -185,7 +185,7 @@ const ROUTE_RULES = {
 
 const FEATURE_FLAGS = {
   enabled: process.env.AI_FEATURE_ENABLED !== 'false',
-  adminEmails: (process.env.AI_ADMIN_EMAILS || 'sansel@zhiyubrand.com')
+  adminEmails: (process.env.AI_ADMIN_EMAILS || '')
     .split(',')
     .map(email => email.trim())
     .filter(email => email.length > 0)

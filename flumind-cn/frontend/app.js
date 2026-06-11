@@ -9,17 +9,13 @@
  */
 
 import { ThrottleManager } from './utils/throttle.js';
-import { getAICardDefaults } from './config/ai.config.js';
 import { DebounceManager } from './utils/debounce.js';
 import { BatchManager } from './utils/batch.js';
 import { ElementCache } from './utils/element-cache.js';
 import { PermissionChecker } from './utils/permission-checker.js';
 import { CardUtils } from './utils/card-utils.js';
 import { CardStatus } from './constants/card-status.js';
-import { CardType, getCardType, getCardConfig, isRunnableCard, isAICard, CARD_TYPE_CONFIG } from './constants/card-types.js';
-import { ContextCollector } from './ai/context-collector.js';
-import { AIExpansionDialog } from './ai/expansion-dialog.js';
-import { AIExpansionRenderer } from './ai/expansion-renderer.js';
+import { CardType, getCardType, getCardConfig, CARD_TYPE_CONFIG } from './constants/card-types.js';
 import { FocusAnimationController } from './animation/focus-animation.js';
 import { SpotlightEffect } from './effects/spotlight.js';
 import { PresentationMode } from './modes/presentation-mode.js';
@@ -49,7 +45,6 @@ import { TreeLayout } from './layout/tree-layout.js';
 import { getCardRect, generateReferenceLines } from './utils/card-helpers.js';
 import { CardEvents } from './cards/card-events.js';
 import { CanvasEvents } from './interaction/canvas-events.js';
-import { AIExecutor } from './ai/ai-executor.js';
 import { KeyboardManager } from './interaction/keyboard-manager.js';
 import { ServiceLocator } from './core/service-locator.js';
 import { EventBus, Events } from './core/event-bus.js';
@@ -383,10 +378,6 @@ class SuperBoard {
         this.navigatorSvg = document.getElementById('navigator-svg');
         this.navigatorViewport = document.getElementById('navigator-viewport');
         
-        this.aiExpansionDialog = new AIExpansionDialog();
-        ServiceLocator.register('aiExpansionDialog', this.aiExpansionDialog);
-        
-        // 【新增】AI 追问渲染器（延迟初始化，在需要时创建）
         this.aiExpansionRenderer = null;
 
         // 【新增】初始化纯 ES6 模块实例
@@ -404,7 +395,7 @@ class SuperBoard {
         this.dataManager = new DataManager(this._facade);
         this.groupManager = new GroupManager(this._facade);
         this.editModalHandler = new EditModal(this._facade);
-        this.aiExecutor = new AIExecutor(this._facade);
+        this.aiExecutor = null;
         this.canvasEvents = new CanvasEvents(this._facade, {
             supabaseManager: this.supabaseManager
         });

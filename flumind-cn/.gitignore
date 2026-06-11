@@ -61,3 +61,10 @@ nginx/ssl/*
 
 # 用户指引和宣传素材（不需要版本控制）
 用户指引/
+
+# IDE 配置
+.trae/
+
+# 测试报告
+frontend/playwright-report/
+frontend/test-results/

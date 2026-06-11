@@ -35,9 +35,9 @@ describe('UIManager', () => {
     });
 
     describe('isAdmin', () => {
-        test('管理员邮箱应该返回 true', () => {
-            const result = uiManager.isAdmin({ email: 'sansel@zhiyubrand.com' });
-            expect(result).toBe(true);
+        test('isAdmin always returns false', () => {
+            const result = uiManager.isAdmin({ email: 'admin@example.com' });
+            expect(result).toBe(false);
         });
 
         test('非管理员邮箱应该返回 false', () => {

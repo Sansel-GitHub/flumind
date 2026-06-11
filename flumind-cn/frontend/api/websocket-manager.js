@@ -28,11 +28,7 @@ class WebSocketManager {
         }
 
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const isProduction = window.location.hostname === 'flumind.cn' ||
-                             window.location.hostname === 'www.flumind.cn' ||
-                             window.location.hostname === 'dev.flumind.cn' ||
-                             window.location.hostname === '8.129.160.42';
-        const host = isProduction ? window.location.host : 'localhost:3000';
+        const host = window.location.host;
         const wsUrl = `${protocol}//${host}/ws?token=${encodeURIComponent(token)}`;
 
         try {
@@ -193,7 +189,6 @@ class WebSocketManager {
                 color: 'default',
                 size: 'medium',
                 emoji: '',
-                aiType: cardData.aiType || 'ai-prompt',
                 aiStatus: 'draft',
                 meta: cardData.meta || {}
             };

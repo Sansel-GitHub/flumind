@@ -22,7 +22,7 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
     const BOARDS_CACHE_DURATION = 5 * 60 * 1000; // 5分钟缓存
     let autoSaveTimer = null;
     let isSaving = false;
-    const AUTO_SAVE_DELAY = 15000; // 15秒自动保存延迟
+    const AUTO_SAVE_DELAY = 500; // 0.5秒防抖延迟，几乎实时保存
 
     // 离线/保存失败状态管理
     let saveFailCount = 0;           // 连续保存失败次数
@@ -173,9 +173,8 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             });
         }
 
-        // 初始化认证
+        // 初始化认证（本地版：自动注册/登录）
         async initAuth() {
-            // 检查是否是分享链接访问
             const shareToken = this.checkShareToken();
             if (shareToken) {
                 console.log('[API] 检测到分享链接 token:', shareToken);
@@ -184,31 +183,24 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 return;
             }
 
-            // 检查本地存储的 token
-            const token = http.getToken();
-            if (token) {
-                try {
-                    const result = await http.get('/auth/me');
-                    if (result.success && result.data) {
-                        // 后端返回 { user: {...} }，需要取 user 字段
-                        const userData = result.data.user || result.data;
-                        currentUser = userData;
-                        this.currentUser = userData;
-                        this.updateUIForLoggedInUser();
-                        await this.loadUserBoards();
-                        // 尝试恢复上次打开的白板
-                        await this.checkAndRestoreBoard();
+            // 本地版：自动注册获取 token
+            try {
+                const result = await http.post('/auth/register', {});
+                if (result.success && result.data) {
+                    const userData = result.data.user || result.data;
+                    currentUser = userData;
+                    this.currentUser = userData;
+                    if (result.data.accessToken) {
+                        http.setToken(result.data.accessToken);
                     }
-                } catch (error) {
-                    console.log('[API] Token 无效，清除登录状态');
-                    http.setToken(null);
-                    this.updateUIForLoggedOutUser();
+                    this.updateUIForLoggedInUser();
+                    await this.loadUserBoards();
+                    await this.checkAndRestoreBoard();
                 }
-            } else {
-                this.updateUIForLoggedOutUser();
+            } catch (error) {
+                console.error('[API] 自动登录失败:', error);
             }
 
-            // 无论是否登录，都隐藏加载遮罩
             this.hideLoadingOverlay();
         }
 
@@ -315,87 +307,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 overlay.classList.add('fade-out');
                 setTimeout(() => overlay.remove(), 300);
             }
-        }
-
-        // ===== 用户认证 =====
-        async signInWithPassword(email, password) {
-            try {
-                const result = await http.post('/auth/login', { email, password });
-                
-                if (result.success && result.data) {
-                    const token = result.data.accessToken || result.data.token;
-                    http.setToken(token);
-                    currentUser = result.data.user;
-                    this.currentUser = result.data.user;
-                    this.updateUIForLoggedInUser();
-                    await this.loadUserBoards();
-                    showToast('✅ 登录成功！');
-                    this._emitAuthEvent('auth:signedIn', result.data.user);
-                    this._connectWebSocket();
-                    await this.checkAndRestoreBoard();
-                    return { success: true, user: result.data.user };
-                }
-                return { success: false, error: '登录失败' };
-            } catch (error) {
-                console.error('[API] 登录失败:', error);
-                return { success: false, error: error.message };
-            }
-        }
-
-        async signUpWithPassword(email, password, referralCode = null) {
-            try {
-                const payload = { email, password };
-                if (referralCode) {
-                    payload.referralCode = referralCode;
-                }
-                const result = await http.post('/auth/register', payload);
-                
-                if (result.success && result.data) {
-                    // 后端返回 accessToken
-                    const token = result.data.accessToken || result.data.token;
-                    http.setToken(token);
-                    currentUser = result.data.user;
-                    this.currentUser = result.data.user;
-                    this.updateUIForLoggedInUser();
-                    await this.loadUserBoards();
-                    showToast('✅ 注册成功！');
-                    this._emitAuthEvent('auth:signedIn', result.data.user);
-                    this._connectWebSocket();
-                    await this.checkAndRestoreBoard();
-                    return { success: true, user: result.data.user };
-                }
-                return { success: false, error: '注册失败' };
-            } catch (error) {
-                console.error('[API] 注册失败:', error);
-                return { success: false, error: error.message };
-            }
-        }
-
-        async signOut() {
-            try {
-                await http.post('/auth/logout', {});
-            } catch (error) {
-                console.log('[API] 登出请求失败，但继续清理本地状态');
-            }
-            
-            http.setToken(null);
-            currentUser = null;
-            this.currentUser = null;
-            currentBoardId = null;
-            this.currentBoardId = null;
-            userBoards = [];
-            boardsLastLoaded = null;
-            
-            // 【优化】使用 ServiceLocator 获取 clearCanvas 方法
-            if (ServiceLocator.has('clearCanvas')) {
-                console.log('[Logout] 清空画布');
-                const clearCanvas = ServiceLocator.get('clearCanvas');
-                if (typeof clearCanvas === 'function') clearCanvas();
-            }
-            
-            this.updateUIForLoggedOutUser();
-            showToast('👋 已登出');
-            this.clearLastOpenedBoardId();
         }
 
         // ===== 白板管理 =====
@@ -680,6 +591,11 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 return false;
             }
 
+            // 切换白板前先保存当前白板
+            if (currentBoardId && currentBoardId !== boardId) {
+                await this.performAutoSave();
+            }
+
             try {
                 const result = await http.get(`/boards/${boardId}`);
                 
@@ -852,6 +768,7 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
         // ===== 自动保存 =====
         triggerAutoSave() {
             if (!currentUser || !currentBoardId) return;
+            if (this.board && this.board._isAnimating) return;
 
             if (autoSaveTimer) {
                 clearTimeout(autoSaveTimer);
@@ -1205,11 +1122,9 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 // 返回友好的错误信息
                 let errorMessage = error.message;
 
-                // 积分不足错误（隐藏会员提示）
+                // 积分不足错误
                 if (error.message && (error.message.includes('积分') || error.message.includes('INSUFFICIENT_CREDITS'))) {
-                    errorMessage = '今日 AI 额度已用完，明天自动重置 ✨';
-                    // 刷新积分显示
-                    this.updateCreditsUI();
+                    errorMessage = '今日 AI 额度已用完，明天自动重置';
                 }
                 // 网络错误
                 else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
@@ -1270,83 +1185,17 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             throw lastError;
         }
 
-        // ===== 图片上传（七牛云直传）=====
+        // ===== 图片上传（本地存储）=====
         async uploadImage(file) {
             if (!currentUser) {
                 throw new Error('请先登录');
             }
 
             try {
-                // 1. 获取上传凭证
-                let tokenResult;
-                try {
-                    tokenResult = await http.post('/upload/token', {
-                        filename: file.name,
-                        fileSize: file.size
-                    });
-                } catch (error) {
-                    // 检查是否是配额不足错误
-                    if (error.message.includes('存储空间不足') || error.message.includes('配额')) {
-                        throw error; // 配额不足，不降级，直接报错
-                    }
-                    // 其他错误（如七牛云不可用），降级到本地上传
-                    console.log('[API] 七牛云不可用，使用本地上传:', error.message);
-                    return await this.uploadImageLocal(file);
-                }
-
-                if (!tokenResult.success || !tokenResult.data) {
-                    // 七牛云不可用，降级到本地上传
-                    console.log('[API] 七牛云不可用，使用本地上传');
-                    return await this.uploadImageLocal(file);
-                }
-
-                const { token, key, uploadUrl } = tokenResult.data;
-
-                // 2. 直传到七牛云
-                const formData = new FormData();
-                formData.append('file', file);
-                formData.append('token', token);
-                formData.append('key', key);
-
-                const uploadResponse = await fetch(uploadUrl, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (!uploadResponse.ok) {
-                    throw new Error('上传到七牛云失败');
-                }
-
-                const uploadResult = await uploadResponse.json();
-                console.log('[API] 七牛云上传成功:', uploadResult);
-
-                // 3. 回调服务端更新存储使用量
-                const callbackResult = await http.post('/upload/callback', {
-                    key: uploadResult.key || key,
-                    hash: uploadResult.hash,
-                    size: file.size
-                });
-
-                if (callbackResult.success && callbackResult.data) {
-                    return callbackResult.data.url;
-                }
-
-                // 如果回调失败，直接返回 CDN URL
-                const cdnDomain = 'http://t8wtkx00e.hn-bkt.clouddn.com';
-                return `${cdnDomain}/${key}`;
-
-            } catch (error) {
-                // 检查是否是配额不足错误（隐藏会员提示）
-                if (error.message.includes('存储空间不足') || error.message.includes('配额')) {
-                    console.warn('[API] 存储配额不足，图片仅本地显示:', error.message);
-                    // 返回本地 blob URL，让图片可以显示，但提示用户
-                    showToast('⚠️ 存储空间不足，图片仅在本地显示。请删除一些文件释放空间。', 5000);
-                    return URL.createObjectURL(file);
-                }
-                
-                console.error('[API] 七牛云上传失败，尝试本地上传:', error);
-                // 其他错误降级到本地上传
                 return await this.uploadImageLocal(file);
+            } catch (error) {
+                console.error('[API] 本地上传失败:', error);
+                throw error;
             }
         }
 
@@ -1370,22 +1219,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 return result.data.url;
             } else {
                 throw new Error(result.error || '上传失败');
-            }
-        }
-
-        // 获取存储使用情况
-        async getStorageStats() {
-            if (!currentUser) return null;
-
-            try {
-                const result = await http.get('/upload/storage');
-                if (result.success && result.data) {
-                    return result.data;
-                }
-                return null;
-            } catch (error) {
-                console.error('[API] 获取存储使用情况失败:', error);
-                return null;
             }
         }
 
@@ -1430,47 +1263,15 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
         }
 
         // ===== UI 更新 =====
-        showAuthModal() {
-            const modal = document.getElementById('auth-modal');
-            if (modal) {
-                modal.style.display = 'flex';
-                // 默认显示登录表单
-                const loginForm = document.getElementById('loginForm');
-                const signupForm = document.getElementById('signupForm');
-                if (loginForm) loginForm.style.display = 'block';
-                if (signupForm) signupForm.style.display = 'none';
-            }
-        }
-
-        hideAuthModal() {
-            const modal = document.getElementById('auth-modal');
-            if (modal) {
-                modal.style.display = 'none';
-            }
-        }
-
-        /**
-         * 检查用户是否为管理员
-         * @param {Object} user - 用户对象
-         * @returns {boolean}
-         */
         isAdmin(user) {
             if (!user || !user.email) return false;
-            
-            // 管理员邮箱列表（与后端配置保持一致）
-            const adminEmails = ['sansel@zhiyubrand.com'];
-            
-            return adminEmails.includes(user.email.toLowerCase());
+            return false;
         }
 
         updateUIForLoggedInUser() {
-            // 隐藏游客信息，显示登录后信息
-            const userInfoGuest = document.getElementById('userInfoGuest');
-            const userInfoLogged = document.getElementById('userInfoLogged');
+            const boardsList = document.getElementById('boardsList');
             const userEmailDisplay = document.getElementById('userEmailDisplay');
-            
-            if (userInfoGuest) userInfoGuest.style.display = 'none';
-            if (userInfoLogged) userInfoLogged.style.display = 'block';
+
             if (userEmailDisplay && currentUser) {
                 userEmailDisplay.textContent = currentUser.email;
             }
@@ -1501,33 +1302,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                 exportCsvBtn.style.display = 'inline-block';
             }
 
-            // 更新会员状态 UI
-            this.updateMembershipUI();
-        }
-
-        updateUIForLoggedOutUser() {
-            // 显示游客信息，隐藏登录后信息
-            const userInfoGuest = document.getElementById('userInfoGuest');
-            const userInfoLogged = document.getElementById('userInfoLogged');
-            
-            if (userInfoGuest) userInfoGuest.style.display = 'block';
-            if (userInfoLogged) userInfoLogged.style.display = 'none';
-
-            // 隐藏云端功能按钮
-            const cloudButtons = document.querySelectorAll('.cloud-feature');
-            cloudButtons.forEach(btn => btn.style.display = 'none');
-
-            // 隐藏保存按钮
-            const saveCloudBtn = document.getElementById('saveCloudBtn');
-            if (saveCloudBtn) saveCloudBtn.style.display = 'none';
-
-            // 【新增】隐藏时间管理按钮
-            const timeManagerBtn = document.getElementById('timeManagerBtn');
-            if (timeManagerBtn) timeManagerBtn.style.display = 'none';
-
-            // 【新增】隐藏 CSV 导出按钮
-            const exportCsvBtn = document.getElementById('exportCsvBtn');
-            if (exportCsvBtn) exportCsvBtn.style.display = 'none';
         }
 
         renderBoardsList() {
@@ -1587,7 +1361,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             menu.innerHTML = `
                 <button data-action="rename-board" data-board-id="${boardId}" data-title="${title}">重命名</button>
                 <button data-action="duplicate-board" data-board-id="${boardId}">复制</button>
-                <button data-action="share-board" data-board-id="${boardId}">分享</button>
                 <button data-action="delete-board" data-board-id="${boardId}" data-title="${title}" class="danger">删除</button>
             `;
             document.body.appendChild(menu);
@@ -1710,193 +1483,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             }
         }
 
-        // ===== 邀请码功能 =====
-        
-        // 兑换邀请码
-        async redeemInviteCode(code) {
-            if (!currentUser) {
-                showToast('请先登录');
-                return { success: false, error: '请先登录' };
-            }
-
-            try {
-                const result = await http.post('/invite/redeem', { code });
-                
-                if (result.success) {
-                    // 更新本地用户状态
-                    currentUser.isPremium = true;
-                    currentUser.premiumExpiresAt = result.data.premiumExpiresAt;
-                    this.currentUser = currentUser;
-                    
-                    // 更新 UI
-                    this.updateMembershipUI();
-                    
-                    showToast(result.message || '🎉 邀请码兑换成功！');
-                    return { success: true, data: result.data };
-                }
-                
-                return { success: false, error: result.error || '兑换失败' };
-            } catch (error) {
-                console.error('[API] 兑换邀请码失败:', error);
-                return { success: false, error: error.message || '兑换失败' };
-            }
-        }
-
-        // 生成邀请码（会员用户）
-        async generateInviteCode() {
-            if (!currentUser) {
-                showToast('请先登录');
-                return { success: false, error: '请先登录' };
-            }
-
-            try {
-                const result = await http.post('/invite/generate', {});
-                
-                if (result.success) {
-                    return { success: true, data: result.data };
-                }
-                
-                return { success: false, error: result.error || '生成失败' };
-            } catch (error) {
-                console.error('[API] 生成邀请码失败:', error);
-                return { success: false, error: error.message || '生成失败' };
-            }
-        }
-
-        // 获取我的邀请码
-        async getMyInviteCodes() {
-            if (!currentUser) {
-                return { success: false, error: '请先登录' };
-            }
-
-            try {
-                const result = await http.get('/invite/my-codes');
-                return result;
-            } catch (error) {
-                console.error('[API] 获取邀请码失败:', error);
-                return { success: false, error: error.message };
-            }
-        }
-
-        // 验证邀请码
-        async verifyInviteCode(code) {
-            try {
-                const result = await http.get(`/invite/verify/${code}`);
-                return result;
-            } catch (error) {
-                console.error('[API] 验证邀请码失败:', error);
-                return { success: false, valid: false, error: error.message };
-            }
-        }
-
-        // 更新会员 UI
-        // 更新会员 UI（已简化，移除会员相关显示）
-        updateMembershipUI() {
-            const badge = document.getElementById('membershipBadge');
-            const membershipLoading = document.getElementById('membershipLoading');
-            const upgradeBtn = document.getElementById('upgradeBtn');
-            const inviteSection = document.getElementById('userInviteSection');
-            const memberExpiresDate = document.getElementById('memberExpiresDate');
-            
-            // 隐藏加载状态
-            if (membershipLoading) membershipLoading.style.display = 'none';
-            
-            // 隐藏所有会员相关元素
-            if (badge) badge.style.display = 'none';
-            if (upgradeBtn) upgradeBtn.style.display = 'none';
-            if (inviteSection) inviteSection.style.display = 'none';
-            
-            // 更新存储使用量 UI
-            this.updateStorageUsageUI();
-            
-            // 更新积分 UI
-            this.updateCreditsUI();
-        }
-
-        // 更新存储使用量 UI
-        async updateStorageUsageUI() {
-            const section = document.getElementById('storageUsageSection');
-            const textEl = document.getElementById('storageUsageText');
-            const fillEl = document.getElementById('storageProgressFill');
-            const percentEl = document.getElementById('storagePercentage');
-            
-            if (!section || !currentUser) {
-                if (section) section.style.display = 'none';
-                return;
-            }
-            
-            try {
-                const stats = await this.getStorageStats();
-                
-                if (stats) {
-                    // 显示存储使用量区域
-                    section.style.display = 'block';
-                    
-                    // 更新文本显示
-                    if (textEl) {
-                        textEl.textContent = `${stats.usedFormatted} / ${stats.quotaFormatted}`;
-                    }
-                    
-                    // 更新进度条
-                    const percentage = stats.percentage || 0;
-                    if (fillEl) {
-                        fillEl.style.width = `${Math.min(percentage, 100)}%`;
-                        
-                        // 根据使用量设置警告状态
-                        fillEl.classList.remove('warning', 'danger');
-                        if (percentage >= 95) {
-                            fillEl.classList.add('danger');
-                        } else if (percentage >= 80) {
-                            fillEl.classList.add('warning');
-                        }
-                    }
-                    
-                    // 更新百分比显示
-                    if (percentEl) {
-                        percentEl.textContent = `${percentage}%`;
-                        percentEl.classList.remove('warning', 'danger');
-                        if (percentage >= 95) {
-                            percentEl.classList.add('danger');
-                        } else if (percentage >= 80) {
-                            percentEl.classList.add('warning');
-                        }
-                    }
-                } else {
-                    section.style.display = 'none';
-                }
-            } catch (error) {
-                console.error('[API] 更新存储使用量 UI 失败:', error);
-                section.style.display = 'none';
-            }
-        }
-
-        // 更新积分显示 UI
-        // 更新积分显示 UI（已禁用，不再显示积分）
-        async updateCreditsUI() {
-            const section = document.getElementById('creditsSection');
-            
-            // 隐藏积分区域
-            if (section) {
-                section.style.display = 'none';
-            }
-        }
-
-        // 显示升级弹窗
-        showUpgradeModal(currentCount, maxCount) {
-            const modal = document.getElementById('upgrade-modal');
-            if (!modal) return;
-            
-            // 不再更新画板数量显示，使用固定文案
-            
-            modal.style.display = 'flex';
-            
-            // 自动展开邀请码区域
-            const inviteCodeContent = document.getElementById('inviteCodeContent');
-            if (inviteCodeContent) {
-                inviteCodeContent.style.display = 'block';
-            }
-        }
-
         // ===== 反馈功能 =====
         
         // 提交反馈
@@ -1947,121 +1533,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             const modal = document.getElementById('feedback-modal');
             if (modal) {
                 modal.style.display = 'none';
-            }
-        }
-
-        // ===== 邀请裂变功能 =====
-        
-        // 显示邀请裂变弹窗
-        async showReferralModal() {
-            console.log('[Referral] showReferralModal 被调用');
-            console.log('[Referral] currentUser:', currentUser);
-            
-            if (!currentUser) {
-                console.log('[Referral] 用户未登录，显示登录弹窗');
-                showToast('请先登录');
-                this.showAuthModal();
-                return;
-            }
-
-            const modal = document.getElementById('referral-modal');
-            console.log('[Referral] modal 元素:', modal);
-            
-            if (!modal) {
-                console.error('[Referral] 找不到 referral-modal 元素！');
-                return;
-            }
-
-            console.log('[Referral] 显示邀请弹窗');
-            modal.style.display = 'flex';
-
-            // 加载邀请数据
-            console.log('[Referral] 开始加载邀请数据');
-            await this.loadReferralData();
-        }
-
-        // 隐藏邀请裂变弹窗
-        hideReferralModal() {
-            const modal = document.getElementById('referral-modal');
-            if (modal) {
-                modal.style.display = 'none';
-            }
-        }
-
-        // 加载邀请数据
-        async loadReferralData() {
-            try {
-                // 获取邀请码
-                const codeResult = await http.get('/referral/code');
-                if (codeResult.success && codeResult.data) {
-                    const referralCode = codeResult.data.code;
-                    const referralLink = `${window.location.origin}?ref=${referralCode}`;
-                    
-                    const linkInput = document.getElementById('referralLinkInput');
-                    if (linkInput) {
-                        linkInput.value = referralLink;
-                    }
-                }
-
-                // 获取邀请统计
-                const statsResult = await http.get('/referral/stats');
-                if (statsResult.success && statsResult.data) {
-                    const { totalInvites, totalRewardDays, records } = statsResult.data;
-                    
-                    // 更新统计数据
-                    const totalInvitesEl = document.getElementById('totalInvites');
-                    const rewardDaysEl = document.getElementById('rewardDays');
-                    
-                    if (totalInvitesEl) totalInvitesEl.textContent = totalInvites || 0;
-                    if (rewardDaysEl) rewardDaysEl.textContent = totalRewardDays || 0;
-                    
-                    // 渲染邀请记录
-                    this.renderReferralHistory(records || []);
-                }
-            } catch (error) {
-                console.error('[API] 加载邀请数据失败:', error);
-                showToast('❌ 加载邀请数据失败');
-            }
-        }
-
-        // 渲染邀请记录
-        renderReferralHistory(records) {
-            const listEl = document.getElementById('referralHistoryList');
-            if (!listEl) return;
-
-            if (!records || records.length === 0) {
-                listEl.innerHTML = '<div class="empty-history">暂无邀请记录</div>';
-                return;
-            }
-
-            listEl.innerHTML = records.map(record => {
-                const date = new Date(record.createdAt).toLocaleDateString('zh-CN');
-                return `
-                    <div class="referral-history-item">
-                        <div class="history-info">
-                            <span class="history-email">${this.maskEmail(record.inviteeEmail)}</span>
-                            <span class="history-date">${date}</span>
-                        </div>
-                        <div class="history-reward">+${record.rewardDays}天</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // 邮箱脱敏
-        maskEmail(email) {
-            if (!email) return '***';
-            const [name, domain] = email.split('@');
-            if (name.length <= 2) {
-                return `${name[0]}***@${domain}`;
-            }
-            return `${name.substring(0, 2)}***@${domain}`;
-        }
-
-        _emitAuthEvent(eventName, user) {
-            if (ServiceLocator.has('eventBus')) {
-                const eventBus = ServiceLocator.get('eventBus');
-                eventBus.emit(eventName, { user });
             }
         }
 
@@ -2149,6 +1620,7 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
         const manager = new APIManager();
         
         ServiceLocator.register('api', manager);
+        ServiceLocator.register('supabase', manager);
         ServiceLocator.register('httpClient', http);
         
         console.log('[API] API 客户端初始化完成');
@@ -2196,25 +1668,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             }
         });
 
-        const sidebarLoginBtn = document.getElementById('sidebarLoginBtn');
-        if (sidebarLoginBtn) {
-            sidebarLoginBtn.onclick = () => {
-                const manager = getManager();
-                if (manager) {
-                    manager.closeBoardsSidebar();
-                    manager.showAuthModal();
-                }
-            };
-        }
-
-        const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
-        if (sidebarLogoutBtn) {
-            sidebarLogoutBtn.onclick = () => {
-                const manager = getManager();
-                if (manager) manager.signOut();
-            };
-        }
-
         const myBoardsBtn = document.getElementById('myBoardsBtn');
         if (myBoardsBtn) {
             myBoardsBtn.onclick = () => {
@@ -2239,151 +1692,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
             };
         }
 
-        // 认证模态框关闭按钮
-        const closeAuthModal = document.getElementById('closeAuthModal');
-        if (closeAuthModal) {
-            closeAuthModal.onclick = () => {
-                const modal = document.getElementById('auth-modal');
-                if (modal) modal.style.display = 'none';
-            };
-        }
-
-        // 认证模态框背景点击关闭
-        const authModal = document.getElementById('auth-modal');
-        if (authModal) {
-            const backdrop = authModal.querySelector('.auth-modal-backdrop');
-            if (backdrop) {
-                backdrop.onclick = () => {
-                    authModal.style.display = 'none';
-                };
-            }
-        }
-
-        // 升级弹窗关闭按钮
-        const closeUpgradeModal = document.getElementById('closeUpgradeModal');
-        if (closeUpgradeModal) {
-            closeUpgradeModal.onclick = () => {
-                const modal = document.getElementById('upgrade-modal');
-                if (modal) modal.style.display = 'none';
-            };
-        }
-
-        // 升级弹窗背景点击关闭
-        const upgradeModal = document.getElementById('upgrade-modal');
-        if (upgradeModal) {
-            const backdrop = upgradeModal.querySelector('.upgrade-modal-backdrop');
-            if (backdrop) {
-                backdrop.onclick = () => {
-                    upgradeModal.style.display = 'none';
-                };
-            }
-        }
-
-        const upgradeBtn = document.getElementById('upgradeBtn');
-        if (upgradeBtn) {
-            upgradeBtn.onclick = () => {
-                const manager = getManager();
-                if (manager) manager.showUpgradeModal(0, 5);
-            };
-        }
-
-        const membershipBadge = document.getElementById('membershipBadge');
-        if (membershipBadge) {
-            membershipBadge.onclick = () => {
-                const manager = getManager();
-                if (manager) manager.showUpgradeModal(1, 1);
-            };
-        }
-
-        setupAuthForm();
-        setupInviteCodeListeners();
-        setupFeedbackListeners();
-        setupShareListeners();
-        setupReferralListeners(getManager);
-    }
-
-    function setupReferralListeners(getManager) {
-        console.log('[Referral] 设置邀请裂变事件监听器...');
-        
-        const inviteBtn = document.getElementById('inviteBtn');
-        console.log('[Referral] inviteBtn 元素:', inviteBtn);
-        
-        if (inviteBtn) {
-            inviteBtn.onclick = () => {
-                console.log('[Referral] 邀请按钮被点击');
-                const manager = getManager();
-                console.log('[Referral] apiManager:', manager);
-                console.log('[Referral] currentUser:', manager?.currentUser);
-                
-                if (manager && manager.currentUser) {
-                    console.log('[Referral] 调用 showReferralModal');
-                    manager.showReferralModal();
-                } else {
-                    console.log('[Referral] 用户未登录');
-                    showToast('请先登录');
-                    manager?.showAuthModal();
-                }
-            };
-            console.log('[Referral] 邀请按钮事件已绑定');
-        } else {
-            console.error('[Referral] 找不到 inviteBtn 元素！');
-        }
-
-        const closeReferralModal = document.getElementById('closeReferralModal');
-        if (closeReferralModal) {
-            closeReferralModal.onclick = () => {
-                const manager = getManager();
-                if (manager) manager.hideReferralModal();
-            };
-        }
-
-        const referralModal = document.getElementById('referral-modal');
-        if (referralModal) {
-            const backdrop = referralModal.querySelector('.referral-modal-backdrop');
-            if (backdrop) {
-                backdrop.onclick = () => {
-                    const manager = getManager();
-                    if (manager) manager.hideReferralModal();
-                };
-            }
-        }
-
-        // 复制邀请链接按钮
-        const copyReferralLinkBtn = document.getElementById('copyReferralLinkBtn');
-        if (copyReferralLinkBtn) {
-            copyReferralLinkBtn.onclick = async () => {
-                const input = document.getElementById('referralLinkInput');
-                if (input && input.value) {
-                    try {
-                        await navigator.clipboard.writeText(input.value);
-                        showToast('✅ 邀请链接已复制');
-                    } catch (err) {
-                        // 降级方案
-                        input.select();
-                        document.execCommand('copy');
-                        showToast('✅ 邀请链接已复制');
-                    }
-                }
-            };
-        }
-
-        // 下载海报按钮
-        const downloadPosterBtn = document.getElementById('downloadPosterBtn');
-        if (downloadPosterBtn) {
-            downloadPosterBtn.onclick = () => {
-                const posterImg = document.getElementById('referralPosterImg');
-                if (posterImg) {
-                    // 创建一个临时链接来下载图片
-                    const link = document.createElement('a');
-                    link.href = posterImg.src;
-                    link.download = 'Flumind推广海报.png';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    showToast('✅ 海报下载成功');
-                }
-            };
-        }
     }
 
     function setupShareListeners() {
@@ -2510,188 +1818,6 @@ import { API_BASE_URL as CONFIG_API_BASE_URL } from './config/app.config.js';
                     showToast('❌ ' + (result.error || '提交失败'));
                 }
             };
-        }
-    }
-
-    function setupInviteCodeListeners() {
-        const getManager = () => ServiceLocator.has('api') ? ServiceLocator.get('api') : null;
-        
-        const inviteCodeToggle = document.getElementById('inviteCodeToggle');
-        const inviteCodeContent = document.getElementById('inviteCodeContent');
-        if (inviteCodeToggle && inviteCodeContent) {
-            inviteCodeToggle.onclick = () => {
-                const isHidden = inviteCodeContent.style.display === 'none';
-                inviteCodeContent.style.display = isHidden ? 'block' : 'none';
-            };
-        }
-
-        const redeemCodeBtn = document.getElementById('redeemCodeBtn');
-        const inviteCodeInput = document.getElementById('inviteCodeInput');
-        const inviteCodeStatus = document.getElementById('inviteCodeStatus');
-        
-        if (redeemCodeBtn && inviteCodeInput) {
-            redeemCodeBtn.onclick = async () => {
-                const code = inviteCodeInput.value.trim().toUpperCase();
-                if (!code) {
-                    if (inviteCodeStatus) {
-                        inviteCodeStatus.textContent = '请输入邀请码';
-                        inviteCodeStatus.className = 'invite-code-status error';
-                    }
-                    return;
-                }
-
-                redeemCodeBtn.disabled = true;
-                redeemCodeBtn.textContent = '兑换中...';
-                if (inviteCodeStatus) {
-                    inviteCodeStatus.textContent = '正在验证...';
-                    inviteCodeStatus.className = 'invite-code-status loading';
-                }
-
-                const manager = getManager();
-                const result = manager ? await manager.redeemInviteCode(code) : { success: false, error: '服务未就绪' };
-
-                redeemCodeBtn.disabled = false;
-                redeemCodeBtn.textContent = '兑换';
-
-                if (result.success) {
-                    if (inviteCodeStatus) {
-                        inviteCodeStatus.textContent = '🎉 兑换成功！';
-                        inviteCodeStatus.className = 'invite-code-status success';
-                    }
-                    inviteCodeInput.value = '';
-                    
-                    const upgradeModal = document.getElementById('upgrade-modal');
-                    if (upgradeModal) {
-                        upgradeModal.style.display = 'none';
-                    }
-                } else {
-                    if (inviteCodeStatus) {
-                        inviteCodeStatus.textContent = result.error || '兑换失败';
-                        inviteCodeStatus.className = 'invite-code-status error';
-                    }
-                }
-            };
-
-            inviteCodeInput.onkeypress = (e) => {
-                if (e.key === 'Enter') {
-                    redeemCodeBtn.click();
-                }
-            };
-        }
-    }
-
-    async function loadUserInviteInfo() {
-    }
-
-    function setupAuthForm() {
-        const getManager = () => ServiceLocator.has('api') ? ServiceLocator.get('api') : null;
-        
-        const signInBtn = document.getElementById('signInBtn');
-        const signUpBtn = document.getElementById('signUpBtn');
-        const authEmail = document.getElementById('authEmail');
-        const authPassword = document.getElementById('authPassword');
-
-        if (signInBtn) {
-            signInBtn.onclick = async () => {
-                const email = authEmail?.value;
-                const password = authPassword?.value;
-                
-                if (!email || !password) {
-                    showToast('请输入邮箱和密码');
-                    return;
-                }
-                
-                signInBtn.disabled = true;
-                const btnText = signInBtn.querySelector('.btn-text');
-                const btnLoading = signInBtn.querySelector('.btn-loading');
-                if (btnText) btnText.style.display = 'none';
-                if (btnLoading) btnLoading.style.display = 'inline-block';
-                
-                const manager = getManager();
-                const result = manager ? await manager.signInWithPassword(email, password) : { success: false, error: '服务未就绪' };
-                
-                signInBtn.disabled = false;
-                if (btnText) btnText.style.display = 'inline';
-                if (btnLoading) btnLoading.style.display = 'none';
-                
-                if (result.success && manager) {
-                    manager.hideAuthModal();
-                    if (authEmail) authEmail.value = '';
-                    if (authPassword) authPassword.value = '';
-                } else {
-                    showToast('❌ 登录失败: ' + (result.error || '请检查邮箱和密码'));
-                }
-            };
-        }
-
-        if (signUpBtn) {
-            signUpBtn.onclick = async () => {
-                const email = authEmail?.value;
-                const password = authPassword?.value;
-                
-                if (!email || !password) {
-                    showToast('请输入邮箱和密码');
-                    return;
-                }
-                
-                if (password.length < 6) {
-                    showToast('密码至少需要6个字符');
-                    return;
-                }
-                
-                const urlParams = new URLSearchParams(window.location.search);
-                const referralCode = urlParams.get('ref');
-                
-                signUpBtn.disabled = true;
-                const btnText = signUpBtn.querySelector('.btn-text');
-                const btnLoading = signUpBtn.querySelector('.btn-loading');
-                if (btnText) btnText.style.display = 'none';
-                if (btnLoading) btnLoading.style.display = 'inline-block';
-                
-                const manager = getManager();
-                const result = manager ? await manager.signUpWithPassword(email, password, referralCode) : { success: false, error: '服务未就绪' };
-                
-                signUpBtn.disabled = false;
-                if (btnText) btnText.style.display = 'inline';
-                if (btnLoading) btnLoading.style.display = 'none';
-                
-                if (result.success && manager) {
-                    if (result.data?.referralInfo?.inviterRewarded) {
-                        showToast('✅ 注册成功！邀请人已获得奖励');
-                    } else {
-                        showToast('✅ 注册成功！');
-                    }
-                    manager.hideAuthModal();
-                    if (authEmail) authEmail.value = '';
-                    if (authPassword) authPassword.value = '';
-                } else {
-                    showToast('❌ 注册失败: ' + (result.error || '请检查邮箱格式'));
-                }
-            };
-        }
-
-        // 回车键提交
-        if (authPassword) {
-            authPassword.onkeypress = (e) => {
-                if (e.key === 'Enter') {
-                    signInBtn?.click();
-                }
-            };
-        }
-
-        // 密码显示/隐藏切换
-        const togglePasswordBtn = document.getElementById('togglePassword');
-        if (togglePasswordBtn && authPassword) {
-            togglePasswordBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                
-                if (authPassword.type === 'password') {
-                    authPassword.type = 'text';
-                } else {
-                    authPassword.type = 'password';
-                }
-            });
         }
     }
 

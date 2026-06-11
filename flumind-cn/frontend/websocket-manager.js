@@ -3,13 +3,6 @@
  */
 
 import { ServiceLocator } from './core/service-locator.js';
-import { AIMessageHandler } from './ai/websocket/ai-message-handler.js';
-
-const AI_MESSAGE_TYPES = [
-    'card_execution',
-    'ai_debug_log',
-    'ai_log'
-];
 
 class WebSocketManager {
     constructor(deps = {}) {
@@ -22,7 +15,6 @@ class WebSocketManager {
         this.subscribedBoards = new Set();
         this.eventHandlers = new Map();
         this.heartbeatInterval = null;
-        this.aiMessageHandler = null;
     }
     
     get board() {
@@ -43,11 +35,7 @@ class WebSocketManager {
         }
 
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const isProduction = window.location.hostname === 'flumind.cn' ||
-                             window.location.hostname === 'www.flumind.cn' ||
-                             window.location.hostname === 'dev.flumind.cn' ||
-                             window.location.hostname === '8.129.160.42';
-        const host = isProduction ? window.location.host : 'localhost:3001';
+        const host = window.location.host;
         const wsUrl = `${protocol}//${host}/ws?token=${encodeURIComponent(token)}`;
 
         try {
@@ -61,10 +49,6 @@ class WebSocketManager {
     }
 
     _setupEventHandlers() {
-        if (this.board && !this.aiMessageHandler) {
-            this.aiMessageHandler = new AIMessageHandler(this.board);
-        }
-
         this.ws.onopen = () => {
             console.log('[WebSocket] 连接已建立');
             this.isConnected = true;
@@ -105,25 +89,6 @@ class WebSocketManager {
     }
 
     _handleMessage(message) {
-        console.log('[WebSocket] 收到消息:', message.type, message.data ? JSON.stringify(message.data).substring(0, 200) : '');
-
-        if (AI_MESSAGE_TYPES.includes(message.type)) {
-            console.log('[WebSocket] AI 消息类型，board:', this.board ? 'exists' : 'null', 'aiMessageHandler:', this.aiMessageHandler ? 'exists' : 'null');
-            
-            if (!this.aiMessageHandler && this.board) {
-                this.aiMessageHandler = new AIMessageHandler(this.board);
-                console.log('[WebSocket] 延迟初始化 AIMessageHandler');
-            }
-            if (this.aiMessageHandler) {
-                console.log('[WebSocket] 调用 aiMessageHandler.handle');
-                this.aiMessageHandler.handle(message);
-            } else {
-                console.warn('[WebSocket] AIMessageHandler 未初始化，board:', this.board ? 'exists' : 'null');
-            }
-            this.emit(message.type, message.data);
-            return;
-        }
-
         switch (message.type) {
             case 'connection_established':
                 this._handleConnectionEstablished(message.data);

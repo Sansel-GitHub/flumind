@@ -267,7 +267,7 @@ class ExportManager {
             const isPremium = this.apiManager?.currentUser?.isPremium;
             if (!isPremium) {
                 const logoText = document.createElement('div');
-                logoText.textContent = 'flumind.cn 超级导图';
+                logoText.textContent = 'Flumind';
                 logoText.style.position = 'absolute';
                 logoText.style.left = '20px';
                 logoText.style.top = '20px';

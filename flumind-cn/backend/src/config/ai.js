@@ -19,7 +19,7 @@ const {
 const aiConfig = {
   provider: process.env.AI_PROVIDER || 'zhipu',
   enabled: isFeatureEnabled(),
-  adminEmails: (process.env.AI_ADMIN_EMAILS || 'sansel@zhiyubrand.com')
+  adminEmails: (process.env.AI_ADMIN_EMAILS || '')
     .split(',')
     .map(email => email.trim())
     .filter(email => email.length > 0),

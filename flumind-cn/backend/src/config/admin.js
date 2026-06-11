@@ -9,7 +9,7 @@ require('dotenv').config();
  * 管理员邮箱列表
  * 从环境变量读取，支持多个管理员（逗号分隔）
  */
-const adminEmails = (process.env.ADMIN_EMAILS || 'sansel@zhiyubrand.com')
+const adminEmails = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map(email => email.trim().toLowerCase())
   .filter(email => email.length > 0);

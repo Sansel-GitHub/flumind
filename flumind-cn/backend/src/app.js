@@ -10,13 +10,10 @@ const morgan = require('morgan');
 const path = require('path');
 const { ensureUploadDir } = require('./services/fileStorage');
 
-// 导入路由（本地版：保留 Board/Share/AI/Upload 核心，移除认证/积分/会员/推荐）
+// 导入路由（本地版：纯白板应用）
 const boardRoutes = require('./routes/boards');
-const shareRoutes = require('./routes/share');
 const uploadRoutes = require('./routes/upload');
 const adminRoutes = require('./routes/admin');
-const feedbackRoutes = require('./routes/feedback');
-const aiRoutes = require('./routes/ai');
 const storageRoutes = require('./routes/storage');
 
 // 创建 Express 应用
@@ -31,25 +28,10 @@ app.use(helmet({
 }));
 
 // CORS 配置
-const allowedOrigins = [
-  'http://localhost:8888',
-  'http://localhost:8080',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176',
-  'http://localhost:5177',
-  'http://localhost:3000',
-  'http://dev.flumind.cn',
-  'https://dev.flumind.cn',
-  'http://flumind.cn',
-  'https://flumind.cn',
-  process.env.CORS_ORIGIN
-].filter(Boolean);
-
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    // 本地应用：允许所有 localhost 来源
+    if (!origin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -80,15 +62,10 @@ app.get('/health', (req, res) => {
 });
 
 // API 路由（本地版）
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/boards', boardRoutes);
-app.use('/api/share', shareRoutes);
 app.use('/api/upload', uploadRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/feedback', feedbackRoutes);
-app.use('/api/ai', aiRoutes);
-app.use('/api/ai/context', require('./routes/aiContext'));
 app.use('/api/storage', storageRoutes);
-app.use('/api/prompt-assets', require('./routes/promptAssets'));
 
 // 静态文件服务（上传的文件）
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -103,10 +80,6 @@ app.use('*', (req, res) => {
     }
   });
 });
-
-// AI 错误处理中间件（在全局错误处理之前）
-const { aiErrorHandler } = require('./middlewares/aiErrorHandler');
-app.use(aiErrorHandler);
 
 // 全局错误处理中间件
 app.use((error, req, res, next) => {

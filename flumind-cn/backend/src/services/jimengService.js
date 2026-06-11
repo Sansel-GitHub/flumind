@@ -3,8 +3,7 @@
  * @description 即梦 AI 图片生成服务（火山引擎 即梦4.0）
  *   1. 异步接口：提交任务 → 轮询结果
  *   2. 文生图 / 图生图
- *   3. 自动七牛云转存
- *   4. 所有配置从 aiCapabilities 注册表读取
+ *   3. 所有配置从 aiCapabilities 注册表读取
  * @入口 generateImage()
  * @核心能力 AI 图片生成
  */
@@ -209,18 +208,7 @@ async function pollResult(taskId, userId, sourceCardId, boardId) {
       if (urls.length > 0) {
         console.log(`[即梦] 生成成功，共 ${urls.length} 张图片`);
         console.log('[即梦] 原始图片 URLs:', urls);
-        // 直接等待七牛云转存完成，返回 CDN 永久链接给前端
-        // 这样前端拿到的就是永久链接，不需要后续更新
-        try {
-          const { uploadUrlsToQiniu } = require('./qiniuStorage');
-          const cdnUrls = await uploadUrlsToQiniu(urls, userId);
-          console.log('[即梦] 七牛云转存完成，CDN URLs:', cdnUrls);
-          return cdnUrls;
-        } catch (e) {
-          // 转存失败则降级返回临时 URL，至少让用户能看到图片
-          console.warn('[即梦] 七牛云转存失败，降级返回临时 URL:', e.message);
-          return urls;
-        }
+        return urls;
       }
       const b64List = result.data?.binary_data_base64?.filter(b => b) || [];
       if (b64List.length > 0) {

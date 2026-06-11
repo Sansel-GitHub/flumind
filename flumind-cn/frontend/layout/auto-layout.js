@@ -509,8 +509,7 @@ class LayoutManager {
                 this.board.dataManager.saveToStorage();
                 this.board.notification.show('✅ 整理完成');
                 this.board.canvasNavigator.throttledUpdateNavigator();
-
-                this.board.canvasNavigator.fitView();
+                setTimeout(() => this.board.fitView(), 100);
             } else {
                 requestAnimationFrame(animate);
             }
@@ -1359,13 +1358,14 @@ class LayoutManager {
 
                 if (!start || !end) return;
 
-                card.x = start.x + (end.x - start.x) * easeProgress;
-                card.y = start.y + (end.y - start.y) * easeProgress;
+                // 动画期间只修改 DOM，不动数据模型，防止自动保存到中间状态
+                const animX = start.x + (end.x - start.x) * easeProgress;
+                const animY = start.y + (end.y - start.y) * easeProgress;
 
                 const cardEl = cardElements.get(card.id);
                 if (cardEl) {
-                    cardEl.style.left = `${card.x}px`;
-                    cardEl.style.top = `${card.y}px`;
+                    cardEl.style.left = `${animX}px`;
+                    cardEl.style.top = `${animY}px`;
                 }
             });
 
@@ -1388,7 +1388,7 @@ class LayoutManager {
 
     async organizeCardsByGrid() {
         const { cards, cardGroups } = this.board;
-        
+
         if (cards.length === 0) {
             this.board.notification.show('💡 没有卡片可整理');
             return;
@@ -1489,13 +1489,22 @@ class LayoutManager {
             }
         });
 
+        this.board._isAnimating = true;
         const DURATION = 400;
+        const { cardsLayer } = this.board;
         this.animateGridTransition(originalPositions, targetPositions, DURATION, () => {
+            this.board._isAnimating = false;
             cards.forEach(card => {
                 const end = targetPositions.get(card.id);
                 if (end) {
                     card.x = end.x;
                     card.y = end.y;
+                }
+                // 同步 DOM，确保数据模型与视觉位置一致
+                const cardEl = cardsLayer.querySelector(`[data-id="${card.id}"]`);
+                if (cardEl) {
+                    cardEl.style.left = `${card.x}px`;
+                    cardEl.style.top = `${card.y}px`;
                 }
             });
 
@@ -1506,8 +1515,7 @@ class LayoutManager {
             this.board.dataManager.saveToStorage();
             this.board.notification.show('✅ 网格对齐完成');
             this.board.canvasNavigator.throttledUpdateNavigator();
-
-            this.board.canvasNavigator.fitView();
+            setTimeout(() => this.board.fitView(), 100);
 
             if (this.supabaseManager) {
                 this.supabaseManager.triggerAutoSave();

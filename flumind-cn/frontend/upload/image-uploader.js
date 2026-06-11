@@ -75,14 +75,10 @@ class ImageUploader {
 
         } catch (error) {
             console.error('[Background Upload] 上传失败:', error);
-
             const cardEl = cardsLayer.querySelector(`[data-id="${card.id}"]`);
             if (cardEl) {
                 cardEl.classList.remove('uploading');
-                cardEl.classList.add('upload-error');
             }
-
-            showToast.call(this.board, '❌ 图片上传失败: ' + error.message);
         } finally {
             this.board.uploadingCount--;
             console.log('[Upload] 上传任务结束，当前上传中任务数:', this.board.uploadingCount);
@@ -191,7 +187,6 @@ class ImageUploader {
 
         } catch (error) {
             console.error('[Storage] 上传失败:', error);
-            showToast.call(this.board, '❌ 图片上传失败: ' + error.message);
             throw error;
         }
     }

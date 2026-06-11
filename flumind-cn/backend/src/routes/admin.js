@@ -13,9 +13,8 @@ const adminAIPromptController = require('../controllers/adminAIPromptController'
 const adminAIConfigController = require('../controllers/adminAIConfigController');
 const systemConfigRoutes = require('./admin/systemConfig');
 
-// 简单的管理员密码验证（生产环境建议使用更安全的方式）
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'flumind-admin-2026';
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sansel@zhiyubrand.com';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin-' + Math.random().toString(36).slice(2, 10);
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@localhost';
 
 // 管理员认证中间件
 const adminAuth = (req, res, next) => {
@@ -693,7 +692,7 @@ router.post('/boards/import', adminAuth, async (req, res) => {
         const { boardData, targetUserId } = req.body;
 
         // 验证是否为特定管理员账户
-        const adminUser = await User.findOne({ where: { email: 'sansel@zhiyubrand.com' } });
+        const adminUser = await User.findOne({ where: { email: ADMIN_EMAIL } });
         if (!adminUser) {
             return res.status(403).json({
                 success: false,

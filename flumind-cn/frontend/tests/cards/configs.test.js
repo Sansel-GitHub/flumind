@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CardRegistry } from '../../core/card-registry.js';
-import { registerAllCards, textCardConfig, imageCardConfig, textImageCardConfig, aiPromptCardConfig, aiResultCardConfig, aiWorkflowCardConfig } from '../../cards/configs/index.js';
+import { registerAllCards, textCardConfig, imageCardConfig, textImageCardConfig, aiPromptCardConfig, aiResultCardConfig } from '../../cards/configs/index.js';
 
 describe('Card Configs', () => {
     let registry;
@@ -22,7 +22,6 @@ describe('Card Configs', () => {
             expect(registry.has('text-image')).toBe(true);
             expect(registry.has('ai-prompt')).toBe(true);
             expect(registry.has('ai-result')).toBe(true);
-            expect(registry.has('ai-workflow')).toBe(true);
         });
 
         it('应该返回 registry 实例', () => {
@@ -209,54 +208,6 @@ describe('Card Configs', () => {
             expect(el.dataset.type).toBe('ai-result');
             expect(el.getAttribute('data-ai-type')).toBe('ai-result');
             expect(el.querySelector('.ai-card-status')).toBeDefined();
-        });
-    });
-
-    describe('aiWorkflowCardConfig', () => {
-        it('应该有正确的类型', () => {
-            expect(aiWorkflowCardConfig.type).toBe('ai-workflow');
-        });
-
-        it('应该有 renderer 函数', () => {
-            expect(typeof aiWorkflowCardConfig.renderer).toBe('function');
-        });
-
-        it('应该标记为 runnable', () => {
-            expect(aiWorkflowCardConfig.metadata.runnable).toBe(true);
-        });
-
-        it('renderer 应该渲染工作流步骤', () => {
-            const container = document.createElement('div');
-            const card = { id: 'test-6', type: 'ai-workflow', title: '工作流', steps: [{ name: '步骤1' }, { name: '步骤2' }], x: 0, y: 0 };
-            
-            const el = aiWorkflowCardConfig.renderer(card, container, {});
-            
-            expect(el).toBeDefined();
-            expect(el.dataset.type).toBe('ai-workflow');
-            expect(el.querySelector('.card-workflow-steps')).toBeDefined();
-            expect(el.querySelectorAll('.workflow-step').length).toBe(2);
-        });
-
-        it('validator 应该验证步骤', () => {
-            const validCard = { steps: [{ prompt: '第一步' }] };
-            const emptySteps = { steps: [] };
-            const noPrompt = { steps: [{ prompt: '' }] };
-            
-            expect(aiWorkflowCardConfig.validator(validCard).valid).toBe(true);
-            expect(aiWorkflowCardConfig.validator(emptySteps).valid).toBe(false);
-            expect(aiWorkflowCardConfig.validator(noPrompt).valid).toBe(false);
-        });
-
-        it('executor 应该执行工作流', async () => {
-            const mockAiService = {
-                executeWorkflow: vi.fn(() => Promise.resolve({ results: [] }))
-            };
-            
-            const card = { id: 'card-4', steps: [{ prompt: '第一步' }] };
-            const result = await aiWorkflowCardConfig.executor(card, { aiService: mockAiService }, {});
-            
-            expect(result.success).toBe(true);
-            expect(mockAiService.executeWorkflow).toHaveBeenCalled();
         });
     });
 
