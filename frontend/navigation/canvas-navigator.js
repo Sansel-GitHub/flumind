@@ -177,15 +177,13 @@ class CanvasNavigator {
         const viewBox = navigatorSvg.getAttribute('viewBox');
         if (!viewBox) return;
 
-        const [_, __, boundsWidth, boundsHeight] = viewBox.split(' ').map(Number);
-
-        const scaleX = navWidth / boundsWidth;
-        const scaleY = navHeight / boundsHeight;
-
-        const viewportX = (-canvas.offsetX / canvas.scale - parseFloat(viewBox.split(' ')[0])) * scaleX;
-        const viewportY = (-canvas.offsetY / canvas.scale - parseFloat(viewBox.split(' ')[1])) * scaleY;
-        const viewportWidth = (window.innerWidth / canvas.scale) * scaleX;
-        const viewportHeight = ((window.innerHeight - 60) / canvas.scale) * scaleY;
+        // Default SVG preserveAspectRatio uses one centered scale on both axes.
+        const [x, y, width, height] = viewBox.split(' ').map(Number);
+        const scale = Math.min(navWidth / width, navHeight / height);
+        const viewportX = (navWidth - width * scale) / 2 - (canvas.offsetX / canvas.scale + x) * scale;
+        const viewportY = (navHeight - height * scale) / 2 - (canvas.offsetY / canvas.scale + y) * scale;
+        const viewportWidth = this.board.container.clientWidth / canvas.scale * scale;
+        const viewportHeight = this.board.container.clientHeight / canvas.scale * scale;
 
         navigatorViewport.style.left = `${viewportX}px`;
         navigatorViewport.style.top = `${viewportY}px`;

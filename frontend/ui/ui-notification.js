@@ -22,7 +22,8 @@ class UINotification {
         }
     }
 
-    show({ message, type = 'info', duration = 3000 }) {
+    show(options) {
+        const { message, type = 'info', duration = 3000 } = typeof options === 'string' ? { message: options } : options;
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
         toast.textContent = message;

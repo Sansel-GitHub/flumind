@@ -188,7 +188,6 @@ class CanvasEvents {
             dragState, 
             panState, 
             connectorDragState, 
-            connectState,
             snapStateManager
         } = this.board;
 
@@ -414,7 +413,8 @@ class CanvasEvents {
             }
         }
 
-        if (connectState.isConnecting) {
+        // startConnection 会替换整个 connectState，拖出节点的第一帧也要绘制。
+        if (this.board.connectState.isConnecting) {
             this.board.updateTempConnection(e.clientX, e.clientY);
         }
     }
@@ -440,6 +440,8 @@ class CanvasEvents {
             this.board.cancelConnection();
         }
 
+        const wasDragging = dragState.isDragging;
+        const wasPanning = this.board.panState.isPanning;
         this.board.forceClearDragState();
 
         if (this.board.connectorDragState && !this.board.connectorDragState.isDragging) {
@@ -524,10 +526,7 @@ class CanvasEvents {
             }
         }
 
-        if (dragState.isDragging) {
-            const cardEl = cardsLayer.querySelector(`[data-id="${dragState.cardId}"]`);
-            if (cardEl) cardEl.style.zIndex = '';
-
+        if (wasDragging) {
             const affectedGroups = new Set();
             selectedCards.forEach(cardId => {
                 const groups = this.board.groupManager.getGroupsByCardId(cardId);
@@ -539,16 +538,12 @@ class CanvasEvents {
                 this.board.groupManager.updateGroupBounds(groupId);
             });
 
-            this.board.dragState.isDragging = false;
-            this.board.dragState.cardId = null;
-            this.board.dragState.isGroupDrag = false;
-            this.board.dragState.groupId = null;
-            this.board.dragState.isSingleGroupDrag = false;
-            this.board.dragState.initialPositions = null;
+            this.board.throttledUpdateNavigator();
+            this.board.dataManager.saveToStorage();
         }
 
-        if (this.board.panState.isPanning) {
-            this.board.panState.isPanning = false;
+        if (wasPanning) {
+            this.board.triggerAutoSave();
             container.classList.remove('panning');
         }
     }
@@ -566,6 +561,7 @@ class CanvasEvents {
         
         this.board.zoomEndTimer = setTimeout(() => {
             container.classList.remove('zooming');
+            this.board.triggerAutoSave();
         }, 150);
 
         const rect = container.getBoundingClientRect();
@@ -637,6 +633,7 @@ class CanvasEvents {
 
     onCanvasContextMenu(e) {
         e.preventDefault();
+        if (this.board.presentationMode?.isActive) return;
 
         const clickedCard = e.target.closest('.card');
         const clickedConnector = e.target.closest('.connector');
@@ -653,6 +650,11 @@ class CanvasEvents {
     }
 
     onCanvasDoubleClick(e) {
+        if (this.board.presentationMode?.isActive) {
+            e.preventDefault();
+            return;
+        }
+
         const { container, canvas } = this.board;
         
         const clickedCard = e.target.closest('.card');

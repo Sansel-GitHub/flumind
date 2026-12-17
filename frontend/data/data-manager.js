@@ -60,6 +60,11 @@ class DataManager {
             return;
         }
 
+        if (this.board.apiManager?.localDesktop) {
+            this.saveToHistory();
+            this.board.apiManager.triggerAutoSave();
+            return;
+        }
         this.board.isSaving = true;
 
         const cardsToSave = cards.map(c => ({
@@ -104,10 +109,11 @@ class DataManager {
     }
 
     saveToHistory() {
+        // HistoryManager serializes immediately. Never replay detached DOM or transient draw flags.
         const state = {
-            cards: JSON.parse(JSON.stringify(this.board.cards)),
-            connections: JSON.parse(JSON.stringify(this.board.connections)),
-            cardGroups: JSON.parse(JSON.stringify(this.board.cardGroups)),
+            cards: this.board.cards,
+            connections: this.board.connections.map(({element, hitbox, _renderPending, ...data}) => data),
+            cardGroups: this.board.cardGroups.map(({element, ...data}) => data),
             canvas: { ...this.board.canvas }
         };
 
@@ -179,13 +185,10 @@ class DataManager {
 
         this.board.cardGroups.forEach(group => this.board.groupManager.renderGroup(group));
         
-        requestAnimationFrame(() => {
-            setTimeout(() => {
-                this.board.connections.forEach(conn => this.board.renderConnection(conn));
-            }, 50);
-        });
+        this.board.connections.forEach(conn => this.board.renderConnection(conn));
         
         this.board.clearSelection();
+        this.board.updateNavigator();
     }
 
     loadFromStorage() {

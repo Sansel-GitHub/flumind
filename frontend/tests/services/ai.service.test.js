@@ -3,13 +3,16 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { AIService } from '../../services/ai.service.js';
+// Community distributions omit this optional module. Run the original suite when it is present.
+const modules = import.meta.glob('../../services/ai.service.js', { eager: true });
+const aiModule = modules['../../services/ai.service.js'];
+const AIService = aiModule?.AIService;
 import { Events } from '../../core/event-bus.js';
 import { EventBus } from '../../core/event-bus.js';
 
 global.fetch = vi.fn();
 
-describe('AIService', () => {
+describe.skipIf(!aiModule)('AIService', () => {
     let aiService;
     let mockAuthService;
     let mockBoardService;

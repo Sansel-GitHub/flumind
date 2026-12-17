@@ -4,69 +4,8 @@
 
 import { ServiceLocator } from '../core/service-locator.js';
 
-let dagreModule = null;
-async function getDagre() {
-    if (!dagreModule) {
-        try {
-            // 优先尝试从本地加载 dagre
-            dagreModule = await loadDagreFromLocal();
-            console.log('[LayoutManager] 从本地成功加载 dagre');
-            return dagreModule;
-        } catch (localError) {
-            console.error('[LayoutManager] 本地加载 dagre 模块失败:', localError);
-            // 提供一个简单的回退实现
-            return {
-                graphlib: {
-                    Graph: function() {
-                        return {
-                            setGraph: function() {},
-                            setDefaultEdgeLabel: function() {},
-                            setNode: function() {},
-                            setEdge: function() {},
-                            nodes: function() { return []; }
-                        };
-                    }
-                },
-                layout: function() {}
-            };
-        }
-    }
-    return dagreModule;
-}
-
-async function loadDagreFromLocal() {
-    return new Promise((resolve, reject) => {
-        // 检查是否已经加载了
-        if (window.dagre) {
-            resolve(window.dagre);
-            return;
-        }
-        
-        const script = document.createElement('script');
-        // 使用本地的 dagre.min.js
-        script.src = './lib/dagre.min.js';
-        script.async = true;
-        
-        script.onload = () => {
-            if (window.dagre) {
-                resolve(window.dagre);
-            } else {
-                reject(new Error('dagre 未正确加载到 window'));
-            }
-        };
-        
-        script.onerror = () => {
-            reject(new Error('本地脚本加载失败'));
-        };
-        
-        document.head.appendChild(script);
-        
-        // 设置超时，10秒后失败
-        setTimeout(() => {
-            reject(new Error('本地加载超时'));
-        }, 10000);
-    });
-}
+// Include the graph engine in Vite's offline bundle.
+import dagre from 'dagre';
 
 class LayoutManager {
     constructor(board, { supabaseManager, getViewportSize } = {}) {
@@ -103,7 +42,7 @@ class LayoutManager {
             return;
         }
 
-        if (isOrganizing) {
+        if (isOrganizing || this.board._isAnimating) {
             this.board.notification.show('⏳ 正在整理中...');
             return;
         }
@@ -509,7 +448,7 @@ class LayoutManager {
                 this.board.dataManager.saveToStorage();
                 this.board.notification.show('✅ 整理完成');
                 this.board.canvasNavigator.throttledUpdateNavigator();
-                setTimeout(() => this.board.fitView(), 100);
+                setTimeout(() => { if (cards === this.board.cards) this.board.fitView(); }, 100);
             } else {
                 requestAnimationFrame(animate);
             }
@@ -1017,7 +956,7 @@ class LayoutManager {
     }
 
     async calculateDagreLayout(nodes, connections, config = {}) {
-        const dagre = await getDagre();
+
         const defaultConfig = {
             direction: 'TB',
             nodeSpacing: 50,
@@ -1399,6 +1338,7 @@ class LayoutManager {
             return;
         }
 
+        if (this.board.isOrganizing || this.board._isAnimating) return;
         console.log('[网格对齐] 开始优化布局...');
 
         const { nodes, cardToNode, groupedCardIds } = this.buildVirtualNodes();
@@ -1515,7 +1455,7 @@ class LayoutManager {
             this.board.dataManager.saveToStorage();
             this.board.notification.show('✅ 网格对齐完成');
             this.board.canvasNavigator.throttledUpdateNavigator();
-            setTimeout(() => this.board.fitView(), 100);
+            setTimeout(() => { if (cards === this.board.cards) this.board.fitView(); }, 100);
 
             if (this.supabaseManager) {
                 this.supabaseManager.triggerAutoSave();

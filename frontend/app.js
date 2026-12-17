@@ -323,9 +323,9 @@ class SuperBoard {
         const urlParams = new URLSearchParams(window.location.search);
         const urlBoardId = urlParams.get('id');
         const shareToken = urlParams.get('token');
-        const lastBoardId = localStorage.getItem('last_opened_board_id');
+        const lastBoardId = localStorage.getItem('lastOpenedBoardId');
         
-        if (!shareToken && !urlBoardId && !lastBoardId) {
+        if (!this.apiManager?.localDesktop && !shareToken && !urlBoardId && !lastBoardId) {
             // 没有云端数据需要加载，使用本地存储（空白画布）
             this.loadFromStorage();
         } else {
@@ -476,6 +476,7 @@ class SuperBoard {
 
         // 撤销/重做快捷键
         document.addEventListener('keydown', (e) => {
+            if (this.presentationMode?.isActive) return;
             // Ctrl+Z 撤销
             if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
                 // 如果正在编辑文本，不拦截，让浏览器处理
@@ -487,7 +488,7 @@ class SuperBoard {
                 this.undo();
             }
             // Ctrl+Shift+Z 或 Ctrl+Y 重做
-            if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
                 // 如果正在编辑文本，不拦截，让浏览器处理
                 if (document.activeElement.contentEditable === 'true') return;
                 if (document.activeElement.tagName === 'INPUT') return;
@@ -1555,8 +1556,8 @@ class SuperBoard {
         const navHeight = this.navigator.offsetHeight;
 
         // 计算缩放比例
-        const scaleX = navWidth / boundsWidth;
-        const scaleY = navHeight / boundsHeight;
+        const scaleX = Math.min(navWidth / boundsWidth, navHeight / boundsHeight);
+        const scaleY = scaleX;
 
         // 计算鼠标移动的距离（在导览器坐标系中）
         const dx = e.clientX - this.navigatorDragState.startX;
@@ -1565,8 +1566,8 @@ class SuperBoard {
         // 将导览器的移动转换为画布的偏移
         // 导览器移动 dx 像素，相当于画布移动 dx/scale 像素
         // 但是要反方向：拖动导览器向右，视口应该向右移动，即offsetX应该减小
-        const canvasDx = -(dx / scaleX);
-        const canvasDy = -(dy / scaleY);
+        const canvasDx = -(dx / scaleX) * this.canvas.scale;
+        const canvasDy = -(dy / scaleY) * this.canvas.scale;
 
         this.canvas.offsetX = this.navigatorDragState.initialOffsetX + canvasDx;
         this.canvas.offsetY = this.navigatorDragState.initialOffsetY + canvasDy;
@@ -1578,6 +1579,7 @@ class SuperBoard {
     onNavigatorMouseUp(e) {
         if (this.navigatorDragState.isDragging) {
             this.navigatorDragState.isDragging = false;
+            this.triggerAutoSave();
         }
     }
 
@@ -1779,7 +1781,7 @@ class SuperBoard {
     // ===== Supabase SaaS 集成接口 =====
 
     exportData() {
-        const coreData = this.coreCards.exportData();
+
         return {
             cards: this.cards.map(card => ({
                 id: card.id,
@@ -1828,13 +1830,14 @@ class SuperBoard {
         };
     }
 
-    importData(data) {
+    importData(data, { restoring = false } = {}) {
         if (!data) {
             console.error('导入数据为空');
             return;
         }
 
         try {
+            this._restoring = true;
             this.clearCanvas();
 
             const version = data.version || '1.0';
@@ -1850,7 +1853,7 @@ class SuperBoard {
                 this.updateCanvasTransform();
             }
 
-            if (data.viewport) {
+            if (data.viewport && !data.canvas) {
                 this.canvas.scale = data.viewport.zoom || 1;
                 this.canvas.offsetX = data.viewport.x || 0;
                 this.canvas.offsetY = data.viewport.y || 0;
@@ -1885,8 +1888,7 @@ class SuperBoard {
                         card.type = getCardType(card);
                     }
 
-                    this.coreCards.addCard(card, { skipEvent: true });
-                    this.renderCard(card);
+                    this.renderCard(this.coreCards.addCard(card, { skipEvent: true }));
                 });
 
                 if (data.cards.length > 0) {
@@ -1973,22 +1975,18 @@ class SuperBoard {
                 console.log(`[Import] 工作流状态已恢复:`, this.workflowStatus);
             }
 
-            if (data.cardIdCounter) this.cardIdCounter = data.cardIdCounter;
+            if (data.cardIdCounter) this.cardIdCounter = Math.max(this.cardIdCounter, data.cardIdCounter);
             if (data.connIdCounter) this.connIdCounter = data.connIdCounter;
             if (data.groupIdCounter) this.groupIdCounter = data.groupIdCounter;
 
             this._syncCoreManagers();
             this.updateNavigator();
-            this.saveToStorage();
+            if (!restoring) this.saveToStorage();
 
             this.coreHistory.clear();
-            this.coreHistory.save({
-                cards: JSON.parse(JSON.stringify(this.cards)),
-                connections: JSON.parse(JSON.stringify(this.connections)),
-                cardGroups: JSON.parse(JSON.stringify(this.cardGroups)),
-                canvas: { ...this.canvas }
-            }, { skipEvent: true });
+            this.saveToHistory();
 
+            if (restoring) return true;
             let importMessage = '数据导入成功';
             if (hasAIFeatures) {
                 importMessage += '，包含AI功能';
@@ -2008,8 +2006,11 @@ class SuperBoard {
             }
 
         } catch (error) {
+            if (restoring) throw error;
             console.error('导入数据失败:', error);
             this.showToast('❌ 导入失败: ' + error.message);
+        } finally {
+            this._restoring = false;
         }
     }
 
@@ -2017,7 +2018,12 @@ class SuperBoard {
      * 清空画布（用于导入前清理）
      */
     clearCanvas() {
-        this.coreCards.cards.length = 0;
+        this.coreCards.clearAll({ skipEvent: true });
+        this.isSingleGroupMode = false;
+        this.currentEditingCard = null;
+        this.editInitialState = null;
+        this.editModal?.classList.remove('show');
+        if (this.editModal) this.editModal.style.display = 'none';
         this.connections = [];
         this.cardGroups = [];
 
@@ -2044,9 +2050,9 @@ class SuperBoard {
         const renderOptions = {
             cardTemplate: this.cardTemplate,
             bindCardEvents: this.bindCardEvents.bind(this),
-            updateNavigator: this.updateNavigator.bind(this),
+            updateNavigator: this._restoring ? null : this.updateNavigator.bind(this),
             connections: this.connections,
-            renderConnection: this.renderConnection.bind(this),
+            renderConnection: conn => { if (this.connections.includes(conn)) this.renderConnection(conn); },
             executeCard: this.executeCard.bind(this),
             cancelAICardExecution: this.cancelAICardExecution.bind(this)
         };
@@ -2096,11 +2102,8 @@ class SuperBoard {
     }
 
     _syncCoreManagers() {
-        this.coreCards.importData({ 
-            cards: this.cards.map(c => ({ ...c })), 
-            groups: this.cardGroups.map(g => ({ ...g })) 
-        }, { skipEvent: true });
-        
+        // Card event handlers keep the live array reference while dragging.
+        this.coreCards.groups = this.cardGroups.map(group => ({ ...group }));
         this.coreSelection.clearSelection({ skipEvent: true });
         this.selectedCards.forEach(id => {
             this.coreSelection.select(id, { skipEvent: true, mode: 'add' });
@@ -2206,7 +2209,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ServiceLocator.register('responsiveUI', responsiveUI);
     ServiceLocator.register('touchManager', touchManager);
 
-    registerServiceWorker();
+    if (superBoard.apiManager?.localDesktop) superBoard.apiManager.start(superBoard);
+    else registerServiceWorker();
 
     const aiCardBtn = document.getElementById('aiCardBtn');
     if (aiCardBtn) {

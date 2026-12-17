@@ -50,7 +50,7 @@ class ConnectionManager {
         const { connectState, connections, cards } = this.board;
         
         if (!connectState.isConnecting) return;
-        if (connectState.fromCardId === toCardId) return;
+        if (connectState.fromCardId === toCardId) return this.cancelConnection();
 
         const exists = connections.some(c =>
             c.from === connectState.fromCardId && c.to === toCardId
@@ -168,25 +168,12 @@ class ConnectionManager {
         const gapBottom = targetRect.top - sourceRect.bottom;
         const gapTop = sourceRect.top - targetRect.bottom;
 
-        const positiveGaps = [];
-        if (gapBottom > 0) positiveGaps.push({ direction: 'bottom', gap: gapBottom });
-        if (gapTop > 0) positiveGaps.push({ direction: 'top', gap: gapTop });
-        if (gapRight > 0) positiveGaps.push({ direction: 'right', gap: gapRight });
-        if (gapLeft > 0) positiveGaps.push({ direction: 'left', gap: gapLeft });
-
-        if (positiveGaps.length > 0) {
-            const verticalGaps = positiveGaps.filter(g => g.direction === 'top' || g.direction === 'bottom');
-            const horizontalGaps = positiveGaps.filter(g => g.direction === 'left' || g.direction === 'right');
-
-            if (verticalGaps.length > 0) {
-                verticalGaps.sort((a, b) => b.gap - a.gap);
-                return verticalGaps[0].direction;
-            }
-
-            if (horizontalGaps.length > 0) {
-                horizontalGaps.sort((a, b) => b.gap - a.gap);
-                return horizontalGaps[0].direction;
-            }
+        // 比较边缘间的净空。轻微错行不应使左右分支突然切换到上下端口。
+        const gapX = Math.max(gapRight, gapLeft);
+        const gapY = Math.max(gapBottom, gapTop);
+        if (gapX > 0 || gapY > 0) {
+            if (gapX >= gapY) return gapRight > 0 ? 'right' : 'left';
+            return gapBottom > 0 ? 'bottom' : 'top';
         }
 
         const sourceCenterX = sourceCard.x + sourceWidth / 2;
@@ -246,6 +233,7 @@ class ConnectionManager {
         conn._renderPending = true;
 
         const tryRender = (attempt = 0) => {
+            if (!this.board.connections.includes(conn)) return;
             const fromCardEl = cardsLayer.querySelector(`[data-id="${fromCard.id}"]`);
             const toCardEl = cardsLayer.querySelector(`[data-id="${toCard.id}"]`);
 
@@ -418,42 +406,14 @@ class ConnectionManager {
         const fromDir = this.getTangentDirection(fromPosition || 'right');
         const toDir   = this.getTangentDirection(toPosition   || 'left');
 
-        const isOpposite = (fromDir.x === -toDir.x && fromDir.y === -toDir.y);
-        const isSameDirection = (fromDir.x === toDir.x && fromDir.y === toDir.y);
-
-        const directionAlignment = Math.abs(
-            (fromDir.x * dx + fromDir.y * dy) / distance
-        );
-
-        let ctrlDist1, ctrlDist2;
-
-        if (isOpposite) {
-            const baseDistance = distance * 0.4;
-            ctrlDist1 = ctrlDist2 = Math.max(40, Math.min(baseDistance, 200));
-        } else if (isSameDirection) {
-            const baseDistance = distance * 0.6;
-            ctrlDist1 = ctrlDist2 = Math.max(60, Math.min(baseDistance, 250));
-        } else {
-            const projectionFrom = Math.abs(fromDir.x * dx + fromDir.y * dy);
-            const projectionTo = Math.abs(toDir.x * dx + toDir.y * dy);
-            
-            const minDist = 30;
-            const maxDist = 180;
-            
-            if (directionAlignment > 0.7) {
-                ctrlDist1 = Math.max(minDist, Math.min(projectionFrom * 0.4, maxDist * 0.6));
-                ctrlDist2 = Math.max(minDist, Math.min(projectionTo * 0.4, maxDist * 0.6));
-            } else {
-                ctrlDist1 = Math.max(minDist * 1.5, Math.min(projectionFrom * 0.5, maxDist));
-                ctrlDist2 = Math.max(minDist * 1.5, Math.min(projectionTo * 0.5, maxDist));
-            }
-        }
-
-        const cx1 = from.x + fromDir.x * ctrlDist1;
-        const cy1 = from.y + fromDir.y * ctrlDist1;
-
-        const cx2 = to.x - toDir.x * ctrlDist2;
-        const cy2 = to.y - toDir.y * ctrlDist2;
+        // 两端法线均朝卡片外侧。控制柄只沿各自法线伸出半个有效间距，
+        // 即使两卡很近或错位很大，曲线也不会越过端点再折返。
+        const fromReach = Math.max(0, dx * fromDir.x + dy * fromDir.y) / 2;
+        const toReach = Math.max(0, -dx * toDir.x - dy * toDir.y) / 2;
+        const cx1 = from.x + fromDir.x * fromReach;
+        const cy1 = from.y + fromDir.y * fromReach;
+        const cx2 = to.x + toDir.x * toReach;
+        const cy2 = to.y + toDir.y * toReach;
 
         return `M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`;
     }

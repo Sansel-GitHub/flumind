@@ -32,6 +32,8 @@ export class BoardFacade {
     set editTitleInput(v) { this._board.editTitleInput = v; }
     get editContentInput() { return this._board.editContentInput; }
     set editContentInput(v) { this._board.editContentInput = v; }
+    get navigator() { return this._board.navigator; }
+    get navigatorSvg() { return this._board.navigatorSvg; }
     get navigatorContainer() { return this._board.navigatorContainer; }
     get navigatorCanvas() { return this._board.navigatorCanvas; }
     get navigatorViewport() { return this._board.navigatorViewport; }
@@ -107,6 +109,8 @@ export class BoardFacade {
     set isSingleGroupMode(v) { this._board.isSingleGroupMode = v; }
     get isSaving() { return this._board.isSaving; }
     set isSaving(v) { this._board.isSaving = v; }
+    get _isAnimating() { return this._board._isAnimating; }
+    set _isAnimating(v) { this._board._isAnimating = v; }
     get isOrganizing() { return this._board.isOrganizing; }
     set isOrganizing(v) { this._board.isOrganizing = v; }
     get isSpacePressed() { return this._board.isSpacePressed; }
@@ -203,7 +207,12 @@ export class BoardFacade {
     immediateSave(showToast) { return this._board.immediateSave(showToast); }
     getCurrentUser() { return this._board.getCurrentUser(); }
     getViewportSize() { return this._board.getViewportSize(); }
-    saveToStorage() { return this._board.saveToStorage(); }
+    saveToStorage(force) { return this._board.saveToStorage(force); }
+    hasEditChanges() { return this._board.hasEditChanges(); }
+    saveEditModal() { return this._board.saveEditModal(); }
+    createGroup(ids) { return this._board.createGroup(ids); }
+    deleteGroup(id) { return this._board.deleteGroup(id); }
+    selectGroup(id) { return this._board.selectGroup(id); }
     saveToHistory() { return this._board.saveToHistory(); }
     renderCard(card) { return this._board.renderCard(card); }
     renderGroup(group) { return this._board.renderGroup(group); }
@@ -221,9 +230,9 @@ export class BoardFacade {
     calculateOptimalCardSize(card) { return this._board.calculateOptimalCardSize(card); }
     calculateCardsBounds(cards) { return this._board.calculateCardsBounds(cards); }
     getNearestEdge(cardId, targetCard) { return this._board.getNearestEdge(cardId, targetCard); }
-    getCardConnectorPoint(card, position) { return this._board.getCardConnectorPoint(card, position); }
-    createPathData(from, to) { return this._board.createPathData(from, to); }
-    calculateOptimalPosition(card, sourceCard) { return this._board.calculateOptimalPosition(card, sourceCard); }
+    getCardConnectorPoint(...args) { return this._board.getCardConnectorPoint(...args); }
+    createPathData(...args) { return this._board.createPathData(...args); }
+    calculateOptimalPosition(...args) { return this._board.calculateOptimalPosition(...args); }
     autoResizeTitleCard(cardId) { return this._board.autoResizeTitleCard(cardId); }
     showContextMenu(cardId, x, y, menu) { return this._board.showContextMenu(cardId, x, y, menu); }
     hideContextMenu(menu) { return this._board.hideContextMenu(menu); }
@@ -244,8 +253,8 @@ export class BoardFacade {
     importData(data) { return this._board.importData(data); }
     loadFromStorage() { return this._board.loadFromStorage(); }
     forceClearDragState() { return this._board.forceClearDragState(); }
-    isOverlapping(a, b) { return this._board.isOverlapping(a, b); }
-    findNonOverlappingPosition(card) { return this._board.findNonOverlappingPosition(card); }
+    isOverlapping(...args) { return this._board.isOverlapping(...args); }
+    findNonOverlappingPosition(...args) { return this._board.findNonOverlappingPosition(...args); }
     bindCardEvents(el, card) { return this._board.bindCardEvents(el, card); }
     startConnection(fromId, fromPos) { return this._board.startConnection(fromId, fromPos); }
     updateTempConnection(x, y) { return this._board.updateTempConnection(x, y); }

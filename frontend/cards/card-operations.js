@@ -55,6 +55,15 @@ export class CardOperations {
             newRect.y += separationVector.y;
         }
 
+        if (this.hasOverlapWithAny(newRect)) {
+            // Coincident centers and opposing forces can leave the new card on top of an old one.
+            const rightEdges = this.board.cards.map(c => c.x + (c.width || 250) + 24).sort((a, b) => a - b);
+            for (const nextX of rightEdges) {
+                if (nextX < x) continue;
+                newRect.x = nextX;
+                if (!this.hasOverlapWithAny(newRect)) break;
+            }
+        }
         return { x: newRect.x, y: newRect.y };
     }
 
@@ -176,14 +185,14 @@ export class CardOperations {
             card.type = getCardType(card);
         }
 
-        this.board.coreCards.addCard(card, { skipEvent: true });
-        this.board.renderCard(card);
+        const stored = this.board.coreCards.addCard(card, { skipEvent: true }) ?? card;
+        this.board.renderCard(stored);
         
         if (!options.skipSave) {
             this.board.dataManager.saveToStorage();
         }
 
-        return card;
+        return stored;
     }
 
     deleteCard(cardId) {
@@ -246,7 +255,7 @@ export class CardOperations {
             const cardCopy = JSON.parse(JSON.stringify(originalCard));
             newCard = {
                 ...cardCopy,
-                id: 'card-' + Date.now(),
+                id: 'card-' + this.board.cardIdCounter++,
                 x: originalCard.x + 30,
                 y: originalCard.y + 30
             };
@@ -254,7 +263,7 @@ export class CardOperations {
             console.error('[Duplicate] 深拷贝失败:', err);
             newCard = {
                 ...originalCard,
-                id: 'card-' + Date.now(),
+                id: 'card-' + this.board.cardIdCounter++,
                 x: originalCard.x + 30,
                 y: originalCard.y + 30
             };
@@ -292,14 +301,14 @@ export class CardOperations {
                 const cardCopy = JSON.parse(JSON.stringify(originalCard));
                 newCard = {
                     ...cardCopy,
-                    id: 'card-' + Date.now() + Math.random(),
+                    id: 'card-' + this.board.cardIdCounter++,
                     x: originalCard.x + 30 + offsetX,
                     y: originalCard.y + 30 + offsetY
                 };
             } catch (err) {
                 newCard = {
                     ...originalCard,
-                    id: 'card-' + Date.now() + Math.random(),
+                    id: 'card-' + this.board.cardIdCounter++,
                     x: originalCard.x + 30 + offsetX,
                     y: originalCard.y + 30 + offsetY
                 };
@@ -346,7 +355,8 @@ export class CardOperations {
         this.board.clipboardCount = this.board.clipboard.length;
         this.board.clipboardTimestamp = Date.now();
         
-        navigator.clipboard.writeText('').catch(() => {});
+        const summary = this.board.clipboard.map(c => [c.title, c.content].filter(Boolean).join('\n')).join('\n');
+        if (!this.board.apiManager?.localDesktop) navigator.clipboard?.writeText(summary || 'Flumind').catch(() => {});
         
         this.board.notification.show(`📋 已复制 ${this.board.clipboardCount} 张卡片`);
     }
@@ -366,7 +376,7 @@ export class CardOperations {
         this.board.clipboard.forEach(cardData => {
             const newCard = {
                 ...cardData,
-                id: 'card-' + Date.now() + Math.random(),
+                id: 'card-' + this.board.cardIdCounter++,
                 x: cardData.x + 50 + offsetX,
                 y: cardData.y + 50 + offsetY
             };

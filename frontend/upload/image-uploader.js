@@ -130,8 +130,8 @@ class ImageUploader {
                             format: 'image/webp'
                         });
 
-                        const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), {
-                            type: 'image/webp',
+                        const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, blob.type === 'image/png' ? '.png' : '.webp'), {
+                            type: blob.type,
                             lastModified: Date.now()
                         });
 

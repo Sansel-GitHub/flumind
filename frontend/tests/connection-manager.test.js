@@ -53,6 +53,52 @@ describe('ConnectionManager', () => {
         });
     });
 
+    describe('自动连线', () => {
+        const source = {x: 103, y: 65};
+        const sourceSize = {offsetWidth: 236, offsetHeight: 81};
+        const targetSize = {offsetWidth: 302, offsetHeight: 81};
+
+        it.each([
+            [862, 78, 'right', 'left'],
+            [839, 205, 'right', 'left'],
+            [-480, -45, 'left', 'right'],
+            [382, 500, 'bottom', 'top'],
+            [-230, -400, 'top', 'bottom'],
+            [340, 145, 'right', 'left'],
+            [98, 147, 'bottom', 'top'],
+        ])('目标位于 (%i, %i) 时使用相向端口 %s 和 %s', (x, y, from, to) => {
+            const target = {x, y};
+            expect(connectionManager.calculateOptimalPosition(source, target, sourceSize, targetSize)).toBe(from);
+            expect(connectionManager.calculateOptimalPosition(target, source, targetSize, sourceSize)).toBe(to);
+        });
+
+        it.each([
+            ['right', 'left', 500, 140],
+            ['left', 'right', -3, 65],
+            ['bottom', 'top', 12, 200],
+            ['top', 'bottom', -80, -2],
+            ['right', 'left', 6, 0],
+        ])('曲线沿 %s 到 %s 平滑进出且不越过端点', (from, to, dx, dy) => {
+            const path = connectionManager.createPathData({x: 0, y: 0}, {x: dx, y: dy}, from, to);
+            const points = path.match(/-?[\d.]+/g).map(Number);
+            const horizontal = from === 'right' || from === 'left';
+            const along = horizontal ? dx : dy;
+            const across = horizontal ? dy : dx;
+            const [a, b, c, d] = horizontal
+                ? [points[2], points[4], points[3], points[5]]
+                : [points[3], points[5], points[2], points[4]];
+            expect(a / along).toBeGreaterThan(0);
+            expect(a / along).toBeLessThanOrEqual(b / along);
+            expect(b / along).toBeLessThan(1);
+            expect([c, d]).toEqual([0, across]);
+        });
+
+        it('在同一点结束时不产生回环', () => {
+            const p = {x: 5, y: 8};
+            expect(connectionManager.createPathData(p, p, 'right', 'left')).toBe('M 5 8 L 5 8');
+        });
+    });
+
     describe('cancelConnection', () => {
         it('应该重置连接状态', () => {
             mockBoard.connectState = {
@@ -127,6 +173,7 @@ describe('ConnectionManager', () => {
             connectionManager.completeConnection('card1', 'left');
 
             expect(createConnectionSpy).not.toHaveBeenCalled();
+            expect(mockBoard.connectState.isConnecting).toBe(false);
         });
 
         it('不应该创建重复连接', () => {

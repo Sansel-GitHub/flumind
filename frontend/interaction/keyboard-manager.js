@@ -57,11 +57,7 @@ class KeyboardManager {
             }
             
             console.log('[Ctrl+S] 开始保存');
-            board.saveToStorage();
-            if (this.apiManager) {
-                this.apiManager.immediateSave(false);
-            }
-            board.showToast('💾 已保存到云端');
+            this.apiManager.immediateSave(true);
             return;
         }
 
@@ -261,7 +257,8 @@ class KeyboardManager {
                     const newCard = board.createCard(newX, newY, {
                         title: '',
                         content: '',
-                        color: parentColor
+                        color: parentColor,
+                        skipSave: true
                     });
 
                     const parentGroups = board.getGroupsByCardId(sourceCard.id);
@@ -415,6 +412,7 @@ class KeyboardManager {
 
             const file = imageItem.getAsFile();
             if (file) {
+                board.uploadingCount++;
                 try {
                     console.log('[Instant Paste] 开始即时粘贴流程');
 
@@ -422,10 +420,11 @@ class KeyboardManager {
                     const compressedFile = await board.compressImage(file, 0.8, 1920);
 
                     const tempUrl = URL.createObjectURL(compressedFile);
-                    console.log('[Instant Paste] 临时 URL 已生成:', tempUrl);
-
-                    const img = new Image();
-                    img.onload = () => {
+                    try {
+                        const img = new Image();
+                        img.src = tempUrl;
+                        await img.decode();
+                        const image = await this.apiManager.uploadImage(compressedFile);
                         const naturalWidth = img.naturalWidth;
                         const naturalHeight = img.naturalHeight;
                         const naturalRatio = naturalWidth / naturalHeight;
@@ -460,7 +459,7 @@ class KeyboardManager {
 
                         const card = board.createCard(centerX, centerY, {
                             title: '',
-                            image: tempUrl,
+                            image,
                             content: '',
                             width: initWidth,
                             height: initHeight
@@ -468,30 +467,15 @@ class KeyboardManager {
 
                         board.selectCard(card.id);
 
-                        const cardEl = cardsLayer.querySelector(`[data-id="${card.id}"]`);
-                        if (cardEl) {
-                            cardEl.classList.add('uploading');
-                            console.log('[Instant Paste] ✓ 卡片已创建，添加上传中样式');
-                        } else {
-                            console.warn('[Instant Paste] ⚠️ 卡片DOM未找到');
-                        }
-
-                        board.showToast('✅ 图片已添加！正在上传...');
-
-                        board.uploadImageToStorageInBackground(compressedFile, card);
-                        
-                        navigator.clipboard.writeText('').then(() => {
-                            console.log('[Paste] 已清空系统剪贴板');
-                        }).catch(err => {
-                            console.log('[Paste] 清空剪贴板失败（可忽略）:', err.message);
-                        });
-                    };
-
-                    img.src = tempUrl;
-
+                        board.showToast('✅ 图片已添加');
+                    } finally {
+                        URL.revokeObjectURL(tempUrl);
+                    }
                 } catch (error) {
                     console.error('[SuperBoard] 图片处理失败:', error);
                     board.showToast('❌ 图片处理失败: ' + error.message);
+                } finally {
+                    board.uploadingCount--;
                 }
             }
             return;

@@ -14,7 +14,7 @@ class APIManager {
         this._deps = deps;
         this._app = deps.app || null;
         
-        this.http = deps.http || new HttpClient();
+        this.http = deps.http || new HttpClient('/api');
         this.auth = null;
         this.boards = null;
         this.share = null;
@@ -40,7 +40,7 @@ class APIManager {
 
         this.auth = new Auth(this.http, {
             onShowToast: (message) => this.showToast(message),
-            onAuthStateChange: (user) => this._handleAuthStateChange(user)
+            onUserChange: (user) => this._handleAuthStateChange(user)
         });
 
         this.boards = new BoardManager(this.http, {
@@ -135,10 +135,7 @@ class APIManager {
     async initialize() {
         console.log('[APIManager] 初始化...');
         
-        const user = await this.auth.checkSession();
-        if (user) {
-            await this._handleAuthStateChange(user);
-        }
+        await this.auth.init();
 
         const shareToken = this.share.checkShareToken();
         if (shareToken) {

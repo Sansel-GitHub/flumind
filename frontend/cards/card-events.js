@@ -324,6 +324,8 @@ class CardEvents {
         connectors.forEach(connector => {
             connector.addEventListener('mousedown', (e) => {
                 e.stopPropagation();
+                if (e.button !== 0 || this.board.presentationMode?.isActive) return;
+                e.preventDefault();
 
                 const readOnlyMode = ServiceLocator.has('readOnlyMode') ? ServiceLocator.get('readOnlyMode') : null;
                 if (readOnlyMode && readOnlyMode.isReadOnly) {

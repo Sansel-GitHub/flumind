@@ -4,7 +4,9 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CardRegistry } from '../../core/card-registry.js';
-import { registerAllCards, textCardConfig, imageCardConfig, textImageCardConfig, aiPromptCardConfig, aiResultCardConfig } from '../../cards/configs/index.js';
+import * as configs from '../../cards/configs/index.js';
+const { registerAllCards, textCardConfig, imageCardConfig, textImageCardConfig, aiPromptCardConfig, aiResultCardConfig } = configs;
+const hasAI = Boolean(aiPromptCardConfig || aiResultCardConfig);
 
 describe('Card Configs', () => {
     let registry;
@@ -20,8 +22,8 @@ describe('Card Configs', () => {
             expect(registry.has('text')).toBe(true);
             expect(registry.has('image')).toBe(true);
             expect(registry.has('text-image')).toBe(true);
-            expect(registry.has('ai-prompt')).toBe(true);
-            expect(registry.has('ai-result')).toBe(true);
+            expect(registry.has('ai-prompt')).toBe(hasAI);
+            expect(registry.has('ai-result')).toBe(hasAI);
         });
 
         it('应该返回 registry 实例', () => {
@@ -131,7 +133,7 @@ describe('Card Configs', () => {
         });
     });
 
-    describe('aiPromptCardConfig', () => {
+    describe.skipIf(!hasAI)('aiPromptCardConfig', () => {
         it('应该有正确的类型', () => {
             expect(aiPromptCardConfig.type).toBe('ai-prompt');
         });
@@ -185,7 +187,7 @@ describe('Card Configs', () => {
         });
     });
 
-    describe('aiResultCardConfig', () => {
+    describe.skipIf(!hasAI)('aiResultCardConfig', () => {
         it('应该有正确的类型', () => {
             expect(aiResultCardConfig.type).toBe('ai-result');
         });

@@ -26,6 +26,9 @@ export class HistoryManager {
     save(snapshot, options = {}) {
         const serializedSnapshot = this._serialize(snapshot);
 
+        if (serializedSnapshot === this._currentSnapshot) {
+            return { canUndo: this.canUndo(), canRedo: this.canRedo() };
+        }
         if (this._currentSnapshot !== null) {
             this.undoStack.push(this._currentSnapshot);
         }

@@ -68,3 +68,5 @@ nginx/ssl/*
 # 测试报告
 frontend/playwright-report/
 frontend/test-results/
+.codegraph/
+.workbuddy/

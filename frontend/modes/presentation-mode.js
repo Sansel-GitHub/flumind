@@ -278,6 +278,7 @@ class PresentationMode {
     }
 
     clearFocus() {
+        this.focusAnimator.cancel();
         if (this.focusedCardId) {
             const cardEl = this.board.cardsLayer.querySelector(`[data-id="${this.focusedCardId}"]`);
             if (cardEl) {
@@ -293,6 +294,10 @@ class PresentationMode {
     }
 
     toggleFullscreen() {
+        if (this.board.apiManager?.localDesktop) {
+            window.webkit.messageHandlers.storage.postMessage({ op: 'fullscreen' });
+            return;
+        }
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch(err => {
                 this.board.notification.show('⚠️ 无法进入全屏模式');
@@ -304,7 +309,7 @@ class PresentationMode {
 
     resetView() {
         this.clearFocus();
-        this.board.canvasNavigator.fitView();
+        this.board.fitView();
     }
 }
 

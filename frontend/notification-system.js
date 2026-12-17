@@ -502,7 +502,7 @@ class NotificationSystem {
           }
         </style>
         <div class="confirm-dialog">
-          <div class="confirm-message">${message}</div>
+          <div class="confirm-message"></div>
           <div class="confirm-buttons">
             <button class="confirm-btn confirm-btn-cancel">取消</button>
             <button class="confirm-btn confirm-btn-ok">确定</button>
@@ -511,6 +511,7 @@ class NotificationSystem {
       `;
 
       // 绑定按钮事件
+      overlay.querySelector('.confirm-message').textContent = message;
       const cancelBtn = overlay.querySelector('.confirm-btn-cancel');
       const okBtn = overlay.querySelector('.confirm-btn-ok');
 

@@ -9,6 +9,8 @@
  * const generator = new NodeGenerator();
  * const result = generator.generate(nodes, rootCardId, board, layout);
  */
+import { renderContentWithLinks } from '../cards/utils/content.js';
+
 class NodeGenerator {
     constructor() {
         this.colorMap = {
@@ -59,7 +61,7 @@ class NodeGenerator {
                     if (rootCardEl) {
                         const contentEl = rootCardEl.querySelector('.card-content');
                         if (contentEl) {
-                            contentEl.innerHTML = board.renderContentWithLinks(rootCard.content);
+                            contentEl.innerHTML = renderContentWithLinks(rootCard.content);
                             contentEl.style.display = 'block';
                         }
                     }

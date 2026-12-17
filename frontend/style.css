@@ -973,7 +973,8 @@ body.dark-mode .card[data-pure-image="true"].selected {
     right: 0;
     bottom: 0;
     pointer-events: none;
-    z-index: 15;  /* 【关键】高于缩放手柄(z-index: 10)，确保连接点优先级 */
+    /* 短标题卡的角落热区会伸到边中点。仅连接点接收事件，四角仍可缩放。 */
+    z-index: 21;
 }
 
 .connector {
@@ -8261,4 +8262,13 @@ body.dark-mode .workflow-input:focus {
         opacity: 1;
         transform: translateY(0);
     }
+}
+/* Keep the original toolbar on one line in compact Mac windows. */
+@media (min-width: 769px) and (max-width: 1250px) {
+    .toolbar-left { min-width: 0; }
+    .toolbar-right { flex-shrink: 0; }
+    .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 769px) and (max-width: 1040px) {
+    .hint { display: none; }
 }

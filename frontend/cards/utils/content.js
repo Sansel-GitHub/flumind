@@ -10,10 +10,12 @@ export function renderContentWithLinks(text) {
     let html = text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     
     const linkPlaceholders = [];
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, linkText, url) => {
+        if (!/^https?:\/\//i.test(url)) return match;
         const placeholder = `__LINK_PLACEHOLDER_${linkPlaceholders.length}__`;
         linkPlaceholders.push(`<a href="${url}" target="_blank" rel="noopener noreferrer" class="card-link">${linkText}</a>`);
         return placeholder;

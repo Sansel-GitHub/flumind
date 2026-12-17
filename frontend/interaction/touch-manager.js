@@ -107,7 +107,11 @@ class TouchManager {
             
             if (timeDiff < this.DOUBLE_TAP_DELAY && distDiff < 30 && cardId && cardId === this.lastTap.cardId) {
                 this.clearLongPressTimer();
-                this.board.editModalHandler.openEditModal(cardId);
+                if (this.board.presentationMode?.isActive) {
+                    this.board.presentationMode.focusCard(cardId);
+                } else {
+                    this.board.editModalHandler.openEditModal(cardId);
+                }
                 this.lastTap = { time: 0, x: 0, y: 0, cardId: null };
                 return;
             }
@@ -119,7 +123,7 @@ class TouchManager {
                 cardId: cardId
             };
             
-            if (cardId) {
+            if (cardId && !this.board.presentationMode?.isActive) {
                 this.gestureState.type = 'drag';
                 this.gestureState.cardId = cardId;
                 

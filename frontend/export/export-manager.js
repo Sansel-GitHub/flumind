@@ -78,7 +78,8 @@ class ExportManager {
 
     generateExportFilename(mode, cardCount) {
         const now = new Date();
-        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+        const dateStr = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+            .map(n => String(n).padStart(2, '0')).join('');
         const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
         
         if (mode === 'partial') {
@@ -288,7 +289,8 @@ class ExportManager {
 
             const html2canvas = (await import('html2canvas')).default;
             const canvasEl = await html2canvas(exportContainer, {
-                scale: 3,
+                scale: Math.min(3, Math.sqrt(15000000 / (contentWidth * contentHeight)),
+                    12000 / Math.max(contentWidth, contentHeight)),
                 backgroundColor: backgroundColor,
                 logging: false,
                 useCORS: true,
@@ -309,22 +311,21 @@ class ExportManager {
             const cardCount = cardsToExport.length;
             const filename = this.generateExportFilename(mode, cardCount);
 
-            canvasEl.toBlob(blob => {
+            const blob = await new Promise(resolve => canvasEl.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('无法生成 PNG');
+            if (this.apiManager?.localDesktop) {
+                const written = await this.apiManager.exportPNG(blob, filename);
+                if (!written) return;
+            } else {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = filename;
                 a.click();
-                URL.revokeObjectURL(url);
-
-                if (exportBtn) {
-                    exportBtn.disabled = false;
-                    exportBtn.textContent = '📤 导出';
-                }
-
-                const successMessage = mode === 'partial' ? '✅ 局部导出成功！' : '✅ 高清图片已导出！';
-                showToast.call(this.board, successMessage);
-            }, 'image/png');
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            showToast.call(this.board, mode === 'partial' ? '✅ 局部导出成功！' : '✅ 高清图片已导出！');
+            return true;
 
         } catch (error) {
             console.error('[导出] PNG 导出失败:', error);
@@ -361,6 +362,7 @@ class ExportManager {
                 }
             }
 
+        } finally {
             if (exportBtn) {
                 exportBtn.disabled = false;
                 exportBtn.textContent = '📤 导出';

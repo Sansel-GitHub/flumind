@@ -66,6 +66,7 @@ class EditModal {
 
         this.board.editModal.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                e.stopPropagation();
                 this.closeEditModal();
                 return;
             }
@@ -178,6 +179,7 @@ class EditModal {
             }
         }
 
+        clearTimeout(this.closeTimer);
         this.board.currentEditingCard = card;
 
         if (cardEl) {
@@ -430,7 +432,7 @@ class EditModal {
         
         editModal.classList.remove('show');
 
-        setTimeout(() => {
+        this.closeTimer = setTimeout(() => {
             this.board.editModal.style.display = 'none';
             this.board.currentEditingCard = null;
             this.board.editInitialState = null;
@@ -607,7 +609,7 @@ class EditModal {
 
         this.board.editModal.classList.remove('show');
 
-        setTimeout(() => {
+        this.closeTimer = setTimeout(() => {
             this.board.editModal.style.display = 'none';
             this.board.currentEditingCard = null;
             this.board.editInitialState = null;
