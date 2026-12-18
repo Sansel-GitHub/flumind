@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="222" height="48" viewBox="0 0 222 48" role="img" aria-label="下载 Mac 版 DMG">
+  <rect width="222" height="48" rx="12" fill="#142e2c"/>
+  <path d="M26 13v16m-7-7 7 7 7-7M16 30v5h20v-5" fill="none" stroke="#88f1c5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="30" fill="white" font-family="system-ui,sans-serif" font-size="17" font-weight="600">下载 Mac 版</text>
+  <text x="169" y="29" fill="#88f1c5" font-family="system-ui,sans-serif" font-size="14" font-weight="600">DMG</text>
+</svg>

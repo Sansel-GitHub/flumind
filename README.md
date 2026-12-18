@@ -2,6 +2,10 @@
 
 在一张白板上记下想法，拖动卡片整理关系，双击聚焦讲给别人听。Flumind 支持卡片连线、分组、自动布局和 PNG 导出。
 
+[![下载 Mac 版 DMG](docs/demo/download-mac.svg)](https://github.com/Sansel-GitHub/flumind/releases/latest/download/Flumind.dmg)
+
+macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA-256 校验](https://github.com/Sansel-GitHub/flumind/releases/latest)
+
 **[下载 41 秒操作录像 · 1080p](https://github.com/Sansel-GitHub/flumind/raw/refs/heads/main/docs/demo/market.mp4)**　·　[看完整截图与导入示例](docs/demo/)　·　[Mac 试用说明](macos/试用说明.txt)
 
 <picture>
