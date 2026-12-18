@@ -1,14 +1,15 @@
 # Flumind · 给思考者的私人白板
 
-Flumind 是一款思维导图和自由白板工具。**Mac 版完全在本地运行**，无需注册，断网也能用。白板、文字和图片都保存在你的 Mac 上，Flumind 不会把它们上传到云端。
+Flumind 是一款思维导图和自由白板工具。**Windows 和 Mac 版都在本地运行**，无需注册，断网也能用。白板、文字和图片都保存在你的电脑上，Flumind 不会把它们上传到云端。
 
 有些想法还说不清楚，也暂时不想给别人看。双击空白处，写下半句话，挑一种喜欢的颜色。等第二个念头出现，再把它们连起来。
 
-[![下载 Mac 版 DMG](docs/demo/download-mac.svg)](https://github.com/Sansel-GitHub/flumind/releases/latest/download/Flumind.dmg)
+[![下载 Windows 版 EXE](docs/demo/download-windows.svg)](https://github.com/Sansel-GitHub/flumind/releases/latest/download/Flumind-Setup-x64.exe)　[![下载 Mac 版 DMG](docs/demo/download-mac.svg)](https://github.com/Sansel-GitHub/flumind/releases/latest/download/Flumind.dmg)
 
-macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA-256 校验](https://github.com/Sansel-GitHub/flumind/releases/latest)
+- **Windows 10 22H2 / 11 x64**　可选 [免安装 ZIP](https://github.com/Sansel-GitHub/flumind/releases/latest/download/Flumind-Windows-x64.zip)。需要 WebView2 运行时，详见 [Windows 说明](windows/README.md)。
+- **macOS 13 及以上**　支持 Apple 芯片和 Intel 处理器。查看 [Mac 说明](macos/试用说明.txt)。
 
-**[下载 41 秒操作录像 · 1080p](https://github.com/Sansel-GitHub/flumind/raw/refs/heads/main/docs/demo/market.mp4)**　·　[看完整截图与导入示例](docs/demo/)　·　[Mac 试用说明](macos/试用说明.txt)
+**[下载 41 秒操作录像 · 1080p](https://github.com/Sansel-GitHub/flumind/raw/refs/heads/main/docs/demo/market.mp4)**　·　[看完整截图与导入示例](docs/demo/)　·　[发布记录和文件校验](https://github.com/Sansel-GitHub/flumind/releases/latest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/demo/dark.png">
@@ -26,7 +27,7 @@ macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA
 
 看到一张光线很美的手冲咖啡照片，想记住的也许是水滴透光的那一瞬。
 
-复制照片或截图，回到白板按 **⌘V**。画布上会出现一张图片卡。把它连到「光线」和「声音」两张文字卡，写下下次拍摄想试的角度、想留下的声音。
+复制照片或截图，回到白板按 **Ctrl+V**（Mac 用 **⌘V**）。画布上会出现一张图片卡。把它连到「光线」和「声音」两张文字卡，写下下次拍摄想试的角度、想留下的声音。
 
 ![Flumind Mac 版实际白板。中间是粘贴进来的手冲咖啡照片，左侧连着短片选题，右侧连着两张拍摄笔记。](docs/demo/story.png)
 
@@ -34,7 +35,7 @@ macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA
 
 ## 从备稿到录屏
 
-**备稿时**，按住 Shift 多选「光线」和「声音」，按 ⌘G 编组，给这组卡片取名「拍摄笔记」。右键分组可以改标签、颜色和边框。按 ⌘⇧G 可解组。
+**备稿时**，按住 Shift 多选「光线」和「声音」，按 Ctrl+G（Mac 用 ⌘G）编组，给这组卡片取名「拍摄笔记」。右键分组可以改标签、颜色和边框。按 Ctrl+Shift+G（Mac 用 ⌘⇧G）可解组。
 
 **录屏时**，打开你常用的录屏工具，再点 Flumind 的「演示」。工具栏和小地图会收起。讲到哪张卡片，就双击它，让画面平滑放大、居中。双击空白处不会误建卡片，按 Esc 回到编辑视图。
 
@@ -47,7 +48,7 @@ macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA
 | 想做什么 | 选择 | 效果 |
 | --- | --- | --- |
 | 看清哪些想法彼此相关 | 自动聚合 | 根据连线调整卡片位置，让相连的卡片靠拢。 |
-| 逐条对照素材、检查遗漏 | 网格对齐 | 把散落的卡片排成整齐的行列，也可以按 ⌘⇧L。 |
+| 逐条对照素材、检查遗漏 | 网格对齐 | 把散落的卡片排成整齐的行列，快捷键为 Ctrl+Shift+L（Mac 用 ⌘⇧L）。 |
 
 从卡片边缘的圆点拖出连线，拖动四角调整大小。点「适应视图」，整张导图就回到眼前。
 
@@ -55,20 +56,25 @@ macOS 13 或更新版本 · Apple 芯片与 Intel 通用 · [版本记录与 SHA
 
 ## 你的想法存在哪里？
 
-Mac 版自动保存到本机，按 ⌘S 也能手动保存。它没有账号和云同步，换电脑时需要自己带走数据。
+桌面版自动保存到本机，也可按 Ctrl+S（Mac 用 ⌘S）手动保存。不同设备之间不会自动同步。
 
 - **给朋友看**　点「导出」生成 PNG，分享一张图片。
-- **给自己备份**　先退出 Flumind。在访达按 ⌘⇧G，输入 `~/Library/Application Support/Flumind/`，复制整个文件夹。保留其中的 `Boards.sqlite` 和 `Images`，才能恢复可编辑的白板和图片。
+- **给自己备份**　先退出 Flumind，从下表的目录一起复制 `Boards.sqlite` 和 `Images` 文件夹，才能恢复可编辑的白板和图片。
 
-Mac 试用包采用本地临时签名，未经 Apple 公证。首次打开前请核对下载来源和校验值，详见[安装与备份说明](macos/试用说明.txt)。
+| 系统 | 如何打开数据目录 |
+| --- | --- |
+| Windows | 在文件资源管理器地址栏输入 `%LOCALAPPDATA%\Flumind` |
+| Mac | 在访达按 ⌘⇧G，输入 `~/Library/Application Support/Flumind/` |
+
+Windows 试用包未签名，Mac 试用包采用本地临时签名，未经 Apple 公证。首次打开前请在[发布页](https://github.com/Sansel-GitHub/flumind/releases/latest)核对来源和 SHA-256。
 
 ---
 
 ## 开发与自托管
 
-[Mac 构建、测试与录制说明](macos/README.md) · [网页版](https://flumind.cn) · [反馈问题](https://github.com/Sansel-GitHub/flumind/issues)
+[Windows 构建与测试](windows/BUILD.md) · [Mac 构建、测试与录制说明](macos/README.md) · [网页版](https://flumind.cn) · [反馈问题](https://github.com/Sansel-GitHub/flumind/issues)
 
-本仓库基于 Flumind 社区版开发。Mac 版与网页版使用独立的数据目录，网页白板不会自动导入 Mac 版。上文关于完全本地运行的说明仅适用于 Mac 版。
+本仓库基于 Flumind 社区版开发。桌面版与网页版使用独立的数据目录，网页白板不会自动导入桌面版。上文关于本地运行的说明适用于 Windows 和 Mac 桌面版。
 
 <details>
 <summary>在自己的服务器或电脑上运行网页版</summary>
