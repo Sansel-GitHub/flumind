@@ -1,0 +1,8 @@
+Flumind uses Microsoft Edge WebView2 (Microsoft WebView2 SDK license,
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40/License).
+WebView2 Runtime and Windows SQLite are provided by Windows separately.
+Microsoft.Data.Sqlite.Core and the System.* support libraries are MIT licensed
+by the .NET Foundation and contributors, https://github.com/dotnet/efcore
+and https://github.com/dotnet/runtime.
+SQLitePCLRaw is Apache-2.0 licensed, Copyright Eric Sink, https://github.com/ericsink/SQLitePCL.raw
+Newtonsoft.Json is MIT licensed, Copyright James Newton-King, https://github.com/JamesNK/Newtonsoft.Json

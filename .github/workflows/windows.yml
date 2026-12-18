@@ -1,0 +1,47 @@
+name: Windows desktop
+on:
+  push:
+    branches: [build-windows-0.1.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked frontend packages
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Build application, installer and ZIP
+        shell: pwsh
+        run: |
+          try {
+            & ./windows/build.ps1 2>&1 | Tee-Object -Variable log
+          } catch {
+            Write-Host "::error::$(($_.ToString() + ' ' + $_.ScriptStackTrace) -replace '[\r\n]', ' ')"
+            throw
+          }
+      - name: Verify desktop interactions and packages
+        run: |
+          try { & ./windows/test.ps1 } catch {
+            Write-Host "::error::$(($_.ToString() + ' ' + $_.ScriptStackTrace) -replace '[\r\n]', ' ')"
+            throw
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/Flumind-Setup-x64.exe
+            dist/Flumind-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 5

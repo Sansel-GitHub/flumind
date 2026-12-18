@@ -70,3 +70,5 @@ frontend/playwright-report/
 frontend/test-results/
 .codegraph/
 .workbuddy/
+windows/bin/
+windows/obj/
