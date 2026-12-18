@@ -1,0 +1,66 @@
+name: Add Windows assets to Flumind 0.1.1
+on:
+  push:
+    branches: [publish-windows-0.1.1]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check verified source and destination
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50220347525 --jq '.head_sha + ":" + .conclusion')" = 'a5bb8d3952ad7c65351ab0816f29dcf1f75f237c:success'
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v0.1.1
+          gh release download v0.1.1 -R "$GITHUB_REPOSITORY" -p Flumind.dmg
+          echo '27f1f124ce413a9ff169175c4668b90cd59a2268b5745bec86321940e312f536  Flumind.dmg' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          run-id: 50220347525
+          github-token: ${{ github.token }}
+      - name: Add Windows downloads without replacing Mac files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe=Flumind-Setup-x64.exe
+          zip=Flumind-Windows-x64.zip
+          file "$exe" | grep -q PE32
+          unzip -tq "$zip"
+          unzip -p "$zip" Flumind.exe > check.exe
+          file check.exe | grep -F 'PE32+'
+          sha256sum "$exe" "$zip" > Windows-SHA256SUMS.txt
+          gh release upload v0.1.1 -R "$GITHUB_REPOSITORY" "$exe" "$zip" Windows-SHA256SUMS.txt
+          cat > release.md <<'NOTES'
+          ## 选择适合你的版本
+
+          [下载 Windows 安装版](https://github.com/Sansel-GitHub/flumind/releases/download/v0.1.1/Flumind-Setup-x64.exe) · [Windows 免安装 ZIP](https://github.com/Sansel-GitHub/flumind/releases/download/v0.1.1/Flumind-Windows-x64.zip) · [下载 Mac 版 DMG](https://github.com/Sansel-GitHub/flumind/releases/download/v0.1.1/Flumind.dmg)
+
+          - **Windows 10 22H2 / 11 x64**　运行安装程序，或将 ZIP 完整解压后打开 Flumind.exe。需要 .NET Framework 4.8 与 Microsoft Edge WebView2 Runtime。详见 [Windows 安装与备份](https://github.com/Sansel-GitHub/flumind/blob/a5bb8d3952ad7c65351ab0816f29dcf1f75f237c/windows/README.md)。
+          - **macOS 13 及以上**　支持 Apple 芯片和 Intel。打开 DMG，把 Flumind 拖到「应用程序」。详见 [Mac 安装与备份](https://github.com/Sansel-GitHub/flumind/blob/v0.1.1/macos/试用说明.txt)。
+
+          两个版本都在本机保存白板和图片，无需账号，不自动跨设备同步。Windows 安装包未签名，Mac 版为本地临时签名，未经 Apple 公证。安装前请核对来源和校验值。
+
+          ## 本版改进
+
+          - 修复短标题卡连接点与缩放手柄冲突。
+          - 演示时双击空白不再创建卡片，双击卡片聚焦。
+          - 改进错位卡片之间的贝塞尔曲线。
+
+          [Windows 源码](https://github.com/Sansel-GitHub/flumind/tree/a5bb8d3952ad7c65351ab0816f29dcf1f75f237c) · [Windows 构建和测试](https://github.com/Sansel-GitHub/flumind/actions/runs/50220347525) · 下方自动生成的源码压缩包对应原 Mac 标签。
+
+          ## SHA-256
+
+          ```text
+          NOTES
+          sha256sum Flumind.dmg "$exe" "$zip" >> release.md
+          echo '```' >> release.md
+          gh release edit v0.1.1 -R "$GITHUB_REPOSITORY" --title "Flumind 0.1.1 · Windows 与 Mac 本地试用版" --notes-file release.md
+          mkdir verify
+          gh release download v0.1.1 -R "$GITHUB_REPOSITORY" -D verify -p "$exe" -p "$zip"
+          cd verify && sha256sum -c ../Windows-SHA256SUMS.txt
