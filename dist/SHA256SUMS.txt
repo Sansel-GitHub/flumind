@@ -1,0 +1,2 @@
+f7c3f29470d49bcb1c9885bc6dddc908b088972be673e7adddf733f9fa5cd8b7  Flumind.dmg
+a4127588657cfda7d8a5ee776931c2f3e12cea0abc6c0332d847edf2c24cb615  Flumind-0.1.2-macOS-universal.zip
