@@ -8,10 +8,11 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 Icon "..\build\Flumind.ico"
 UninstallIcon "..\build\Flumind.ico"
-VIProductVersion "0.1.1.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "Flumind"
 VIAddVersionKey "FileDescription" "Flumind Setup"
-VIAddVersionKey "FileVersion" "0.1.1"
+VIAddVersionKey "FileVersion" "${APP_VERSION}"
+VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "LegalCopyright" "Flumind contributors"
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Flumind"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Flumind.exe"
@@ -34,7 +35,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Flumind.lnk" "$INSTDIR\Flumind.exe"
   CreateShortcut "$DESKTOP\Flumind.lnk" "$INSTDIR\Flumind.exe"
   WriteRegStr HKCU "${REGKEY}" "DisplayName" "Flumind"
-  WriteRegStr HKCU "${REGKEY}" "DisplayVersion" "0.1.1"
+  WriteRegStr HKCU "${REGKEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${REGKEY}" "DisplayIcon" "$INSTDIR\Flumind.exe"
   WriteRegStr HKCU "${REGKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd

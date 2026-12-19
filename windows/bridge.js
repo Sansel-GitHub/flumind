@@ -28,12 +28,13 @@
     // Keep card copy/paste separate from regular text editing.
     document.addEventListener('keydown', e => {
         if (e.ctrlKey && e.key.toLowerCase() === 'c' && !e.altKey && !e.shiftKey) {
-            const text = window.flumindCopy?.();
-            if (text) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                navigator.clipboard.writeText(text).catch(() => {});
-            }
+            // A real Ctrl+C can follow mouseup immediately. Ignore generated shortcuts
+            // during the gesture guard and don't pass them to the page a second time.
+            const text = window.flumindCopy?.(e.isTrusted);
+            if (text == null) return; // Normal text editing.
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (text !== false) navigator.clipboard.writeText(text).catch(() => {});
         }
     }, true);
 })();

@@ -44,5 +44,11 @@ foreach ($item in (Get-ChildItem $tree -Recurse -Directory | Sort-Object FullNam
 $deletes | Set-Content build/win-uninstall.nsh -Encoding utf8BOM
 $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 if (!(Test-Path $compiler)) { Invoke-Checked choco @('install','nsis','--yes','--no-progress') }
-Invoke-Checked $compiler @('/V2','windows\installer.nsi')
+$version = ([xml](Get-Content windows/Flumind.csproj -Raw)).Project.PropertyGroup.Version
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Windows version' }
+Invoke-Checked $compiler @('/V2',"/DAPP_VERSION=$version",'windows\installer.nsi')
 [IO.Compression.ZipFile]::CreateFromDirectory($tree, "$repo/dist/Flumind-Windows-x64.zip")
+$sums = foreach ($file in 'Flumind-Setup-x64.exe','Flumind-Windows-x64.zip') {
+    (Get-FileHash "dist/$file" -Algorithm SHA256).Hash.ToLowerInvariant() + "  $file"
+}
+[IO.File]::WriteAllText("$repo/dist/Windows-SHA256SUMS.txt", ($sums -join "`n") + "`n")

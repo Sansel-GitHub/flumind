@@ -1,4 +1,4 @@
-// Exercise the desktop bundle in WebKit without using the system pasteboard.
+// Exercise the desktop bundle in WebKit and WebView2 without writing to the system clipboard.
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const get = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -20,9 +20,15 @@ function paste() {
 function checkCopyBlocked(phase) {
     // A copy request can reach either the native Edit menu or the page shortcut.
     check(window.flumindCopy(false) === false, phase + '触发菜单复制');
-    document.dispatchEvent(new KeyboardEvent('keydown', {key:'c', metaKey:true, bubbles:true, cancelable:true}));
+    const shortcut = new KeyboardEvent('keydown', {key:'c', metaKey:true, bubbles:true, cancelable:true});
+    document.dispatchEvent(shortcut);
+    if (window.chrome?.webview) check(shortcut.defaultPrevented, phase + '未拦截 Ctrl+C');
 }
 try {
+    const writes = [];
+    if (window.chrome?.webview) {
+        Object.defineProperty(navigator.clipboard, 'writeText', {value: async text => writes.push(text)});
+    }
     await wait(600);
     const cards = [
         {id:'card-1', x:150, y:110, title:'原剪贴板', width:150},
@@ -97,8 +103,13 @@ try {
     mouse('mouseup', rx, ry);
     check(groups[0].offsetWidth === originalWidth, '缩放回原点时组宽未恢复');
     checkCopyBlocked('缩放回原点');
+    check(!writes.length, '拖动或缩放时写入了系统剪贴板');
     await wait(400);
     check(window.flumindCopy() === '原剪贴板', '缩放后正常复制');
+    if (window.chrome?.webview) {
+        document.dispatchEvent(new KeyboardEvent('keydown', {key:'c', ctrlKey:true, bubbles:true, cancelable:true}));
+        check(writes.length === 1 && writes[0] === '原剪贴板', 'Ctrl+C 未正确复制一次');
+    }
     mouse('mousedown', rx, ry);
     document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
     check(!get('#canvas-container.resizing') && !get('#canvas-container').style.getPropertyValue('--resize-cursor'),

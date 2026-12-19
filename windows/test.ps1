@@ -1,6 +1,13 @@
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot/.."
 $repo = (Get-Location).Path
+$version = ([xml](Get-Content windows/Flumind.csproj -Raw)).Project.PropertyGroup.Version
+foreach ($binary in 'build/win-app/Flumind.exe','dist/Flumind-Setup-x64.exe') {
+    $info = (Get-Item $binary).VersionInfo
+    if ("$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)" -ne $version) {
+        throw "Unexpected version in $binary"
+    }
+}
 $test = "$repo/build/win-test/Flumind.exe"
 function Test-Board([string]$phase,[string]$script,[string]$data) {
     $null = New-Item -Force -ItemType Directory $data
@@ -20,6 +27,7 @@ Test-Board write smoke $data
 Test-Board read smoke $data
 if ((Get-Item "$data/Export.png").Length -lt 1000) { throw 'Missing PNG export' }
 Test-Board interactions interactions "$data-ports"
+Test-Board gestures gestures "$data-gestures"
 
 # Only exercise the installer on a disposable hosted runner.
 if ($env:GITHUB_ACTIONS -ne 'true') { return }
@@ -28,6 +36,8 @@ $profile = "$env:LOCALAPPDATA\Flumind"
 if ((Test-Path $installed) -or (Test-Path $profile)) { throw 'Installer check requires a clean user' }
 $installer = Start-Process 'dist/Flumind-Setup-x64.exe' -ArgumentList '/S' -PassThru -Wait
 if ($installer.ExitCode) { throw 'Setup failed' }
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Flumind'
+if ((Get-ItemPropertyValue $key -Name DisplayVersion) -ne $version) { throw 'Wrong installed version' }
 $zip = "$data/unzip"
 [IO.Compression.ZipFile]::ExtractToDirectory("$repo/dist/Flumind-Windows-x64.zip",$zip)
 foreach ($file in Get-ChildItem $zip -File -Recurse) {

@@ -14,10 +14,10 @@ pnpm --dir frontend install --frozen-lockfile
 ./windows/test.ps1
 ```
 
-构建脚本会在 dist 中生成 Flumind-Setup-x64.exe 和 Flumind-Windows-x64.zip。重复构建前须将旧的 build/win-app 目录移出，避免带入上次构建的文件。测试使用独立的临时白板和调试版客户端。正式程序不包含测试脚本和测试入口。
+构建脚本从 `windows/Flumind.csproj` 读取版本号供安装程序使用，在 dist 中生成 Flumind-Setup-x64.exe、Flumind-Windows-x64.zip 和 Windows-SHA256SUMS.txt。重复构建前须将旧的 build/win-app 目录和旧 ZIP 移出，避免带入上次构建的文件。测试使用独立的临时白板和调试版客户端。正式程序不包含测试脚本和测试入口。
 
 ## 自动验证
 
-在 Actions 中手动运行 Windows desktop 可以生成短期构建产物。自动化在 Windows Server 2025 托管环境验证建卡、连线、演示聚焦、图像、PNG 导出、切换白板、重启恢复、静默安装、文件一致性、启动与卸载。卸载验证仅在干净的托管环境执行。发布前还应在目标用户设备核对首次启动提示、输入法、系统剪贴板和高 DPI 显示。
+在 Actions 中手动运行 Windows desktop 或推送到 `codex/build-windows-v*` 分支可以生成短期构建产物。自动化在 Windows Server 2025 托管环境验证建卡、连线、四角缩放、分组跟随、复制保护、演示聚焦、图像、PNG 导出、切换白板、重启恢复、静默安装、版本号、文件一致性、启动与卸载。卸载验证仅在干净的托管环境执行。发布前还应在目标用户设备核对首次启动提示、输入法、系统剪贴板和高 DPI 显示。
 
 Mac 和 Windows 的图片地址格式不同，暂不支持直接跨系统搬移数据库。请在原系统上恢复备份。

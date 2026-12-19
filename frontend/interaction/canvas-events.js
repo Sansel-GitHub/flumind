@@ -462,8 +462,7 @@ class CanvasEvents {
         if (wasDragging || wasResizing) {
             // 即使拖回原点也可能在松手后收到复制请求。普通点选可立即复制。
             const gesture = wasResizing ? resizeState : dragState;
-            const macDesktop = this.supabaseManager?.localDesktop && navigator.platform.startsWith('Mac');
-            this.ignoreCopyUntil = gesture.moved && macDesktop
+            this.ignoreCopyUntil = gesture.moved && this.supabaseManager?.localDesktop
                 ? performance.now() + COPY_GUARD_MS : 0;
         }
         this.board.forceClearDragState();

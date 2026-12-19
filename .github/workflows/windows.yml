@@ -1,7 +1,7 @@
 name: Windows desktop
 on:
   push:
-    branches: [build-windows-0.1.1]
+    branches: ['codex/build-windows-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,5 +43,6 @@ jobs:
           path: |
             dist/Flumind-Setup-x64.exe
             dist/Flumind-Windows-x64.zip
+            dist/Windows-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 5
