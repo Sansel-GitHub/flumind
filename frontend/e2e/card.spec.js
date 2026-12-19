@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test.describe('卡片操作', () => {
   test.beforeEach(async ({ page }) => {

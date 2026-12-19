@@ -1,20 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test.describe('协作功能', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForTimeout(1000);
-  });
-
-  test('分享按钮存在', async ({ page }) => {
-    const shareBtn = page.locator('#shareBtn');
-    await expect(shareBtn).toBeVisible();
-  });
-
-  test('点击分享按钮', async ({ page }) => {
-    const shareBtn = page.locator('#shareBtn');
-    await shareBtn.click();
-    await page.waitForTimeout(500);
   });
 
   test('演示按钮存在', async ({ page }) => {
@@ -66,5 +55,30 @@ test.describe('协作功能', () => {
     const selectAllOption = page.locator('[data-action="select-all"]');
     const isVisible = await selectAllOption.isVisible().catch(() => false);
     expect(typeof isVisible).toBe('boolean');
+  });
+});
+
+test.describe('分享链接', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/share/demo', route => route.fulfill({
+      json: { success: true, data: { title: '演示白板', data: { cards: [], connections: [] } } },
+    }));
+    await page.goto('/?token=demo');
+    await expect(page.locator('#readonly-banner')).toBeVisible();
+  });
+
+  test('打开分享链接以只读模式查看白板', async ({ page }) => {
+    await expect(page).toHaveTitle(/演示白板.*只读模式/);
+    await expect(page.locator('#myBoardsBtn')).toBeHidden();
+    await expect(page.locator('#organizeBtn')).toBeHidden();
+    await page.keyboard.press('n');
+    await expect(page.locator('#cards-layer .card')).toHaveCount(0);
+  });
+
+  test('从分享白板返回自己的工作区', async ({ page }) => {
+    await page.locator('.readonly-home-link').click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('#myBoardsBtn')).toBeVisible();
+    await expect(page.locator('#readonly-banner')).toHaveCount(0);
   });
 });

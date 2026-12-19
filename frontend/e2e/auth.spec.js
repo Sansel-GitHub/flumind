@@ -1,48 +1,28 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test.describe('用户认证', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-  });
-
   test('页面加载完成', async ({ page }) => {
+    await page.goto('/');
     await expect(page).toHaveTitle(/Flumind/);
   });
 
-  test('显示登录入口', async ({ page }) => {
-    const loginBtn = page.locator('#sidebarLoginBtn, #myBoardsBtn').first();
-    await expect(loginBtn).toBeVisible({ timeout: 10000 });
+  test('显示我的白板入口', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#myBoardsBtn')).toBeVisible();
   });
 
-  test('打开登录模态框', async ({ page }) => {
-    const myBoardsBtn = page.locator('#myBoardsBtn');
-    await myBoardsBtn.click();
-    await page.waitForTimeout(500);
-    
-    const sidebarLoginBtn = page.locator('#sidebarLoginBtn');
-    if (await sidebarLoginBtn.isVisible()) {
-      await sidebarLoginBtn.click();
-      await page.waitForTimeout(500);
-    }
-    
-    const authModal = page.locator('#auth-modal');
-    await expect(authModal).toBeVisible({ timeout: 5000 });
+  test('自动登录后使用当前会话请求白板列表', async ({ page }) => {
+    const request = page.waitForRequest('**/api/boards', { timeout: 5000 });
+    await page.goto('/');
+    const boards = await request;
+    expect(boards.headers().authorization).toBe('Bearer e2e-session');
   });
 
-  test('登录表单存在', async ({ page }) => {
-    const myBoardsBtn = page.locator('#myBoardsBtn');
-    await myBoardsBtn.click();
-    await page.waitForTimeout(500);
-    
-    const sidebarLoginBtn = page.locator('#sidebarLoginBtn');
-    if (await sidebarLoginBtn.isVisible()) {
-      await sidebarLoginBtn.click();
-      await page.waitForTimeout(500);
-    }
-    
-    const emailInput = page.locator('#authEmail');
-    const passwordInput = page.locator('#authPassword');
-    
-    await expect(emailInput.or(passwordInput).first()).toBeVisible({ timeout: 5000 });
+  test('打开我的白板后可直接新建白板', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#myBoardsBtn').click();
+    await expect(page.locator('#boards-sidebar')).toBeVisible();
+    await expect(page.locator('#boardsList')).toContainText('还没有白板');
+    await expect(page.locator('#newBoardBtn')).toBeEnabled();
   });
 });

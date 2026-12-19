@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   PNPM_VERSION: 10
 
@@ -34,13 +37,10 @@ jobs:
       - name: Build
         run: cd frontend && pnpm build
         
-      - name: Comment PR
-        uses: actions/github-script@v7
+      - name: Upload preview build
+        uses: actions/upload-artifact@v4
         with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: '✅ Build completed successfully!\n\nBuild artifacts are ready for preview.'
-            })
+          name: preview-${{ github.event.pull_request.number }}
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 7

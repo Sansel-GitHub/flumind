@@ -131,6 +131,7 @@ def package_commit(head, version, files):
 
 
 def wait_for_release(version, files):
+    print(f"{BRANCH}{version} 只用来传递安装包，无需创建或合并 PR。")
     print(f"GitHub 正在处理发布，进度见 {FLOW}", flush=True)
     for _ in range(18):
         time.sleep(8)

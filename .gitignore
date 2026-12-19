@@ -66,6 +66,7 @@ nginx/ssl/*
 .trae/
 
 # 测试报告
+frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
 .codegraph/

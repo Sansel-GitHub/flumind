@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test.describe('布局功能', () => {
   test.beforeEach(async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('连接线整理功能', () => {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     
-    await page.mouse.dblclick(box.x + 500, box.y + 200);
+    await page.mouse.dblclick(box.x + 500, box.y + 360);
     await page.waitForTimeout(300);
     
     await page.keyboard.type('卡片B');
@@ -118,26 +118,9 @@ test.describe('连接线整理功能', () => {
     await expect(cardA).toBeVisible();
     await expect(cardB).toBeVisible();
     
-    const cardABounds = await cardA.boundingBox();
-    const cardBBounds = await cardB.boundingBox();
-    if (!cardABounds || !cardBBounds) throw new Error('Cards not found');
-    
-    const connectorA = cardA.locator('.card-connector.right');
-    await connectorA.hover();
-    await page.waitForTimeout(100);
-    await page.mouse.down();
-    
-    const cardBCenter = {
-      x: cardBBounds.x + cardBBounds.width / 2,
-      y: cardBBounds.y + cardBBounds.height / 2
-    };
-    await page.mouse.move(cardBCenter.x, cardBCenter.y);
-    await page.waitForTimeout(100);
-    await page.mouse.up();
-    await page.waitForTimeout(300);
-    
-    const connection = page.locator('.connection');
-    await expect(connection).toBeVisible({ timeout: 2000 });
+    await cardA.locator('.connector.right').dragTo(cardB.locator('.connector.left'));
+    const connection = page.locator('#connections-layer .connection');
+    await expect(connection).toBeVisible();
     
     const connectionPathBefore = await connection.getAttribute('d');
     expect(connectionPathBefore).toBeTruthy();
@@ -181,7 +164,7 @@ test.describe('连接线整理功能', () => {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     
-    await page.mouse.dblclick(box.x + 400, box.y + 100);
+    await page.mouse.dblclick(box.x + 400, box.y + 260);
     await page.waitForTimeout(300);
     await page.keyboard.type('目标卡片');
     await page.keyboard.press('Enter');
@@ -190,26 +173,9 @@ test.describe('连接线整理功能', () => {
     const cardA = page.locator('.card').first();
     const cardB = page.locator('.card').nth(1);
     
-    const cardABounds = await cardA.boundingBox();
-    const cardBBounds = await cardB.boundingBox();
-    if (!cardABounds || !cardBBounds) throw new Error('Cards not found');
-    
-    const connectorA = cardA.locator('.card-connector.right');
-    await connectorA.hover();
-    await page.waitForTimeout(100);
-    await page.mouse.down();
-    
-    const cardBCenter = {
-      x: cardBBounds.x + cardBBounds.width / 2,
-      y: cardBBounds.y + cardBBounds.height / 2
-    };
-    await page.mouse.move(cardBCenter.x, cardBCenter.y);
-    await page.waitForTimeout(100);
-    await page.mouse.up();
-    await page.waitForTimeout(300);
-    
-    const connection = page.locator('.connection');
-    await expect(connection).toBeVisible({ timeout: 2000 });
+    await cardA.locator('.connector.right').dragTo(cardB.locator('.connector.left'));
+    const connection = page.locator('#connections-layer .connection');
+    await expect(connection).toBeVisible();
     
     const fitViewBtn = page.locator('#fitViewBtn');
     await fitViewBtn.click();

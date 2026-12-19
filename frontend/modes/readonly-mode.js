@@ -66,31 +66,21 @@ class ReadOnlyMode {
     disableEditEvents() {
         if (!this.superBoard) return;
 
-        this.originalMethods = {
-            createCard: this.superBoard.createCard.bind(this.superBoard),
-            deleteCard: this.superBoard.deleteCard.bind(this.superBoard),
-            openEditModal: this.superBoard.openEditModal.bind(this.superBoard),
-            duplicateCard: this.superBoard.duplicateCard.bind(this.superBoard),
-            clearAll: this.superBoard.clearAll.bind(this.superBoard),
-            pasteCards: this.superBoard.pasteCards.bind(this.superBoard),
-            organizeCards: this.superBoard.organizeCards.bind(this.superBoard),
-            organizeCardsByGrid: this.superBoard.organizeCardsByGrid.bind(this.superBoard)
-        };
-
         const readOnlyWarning = () => {
             if (this.superBoard.showToast) {
                 this.superBoard.showToast('⚠️ 只读模式，无法编辑');
             }
         };
 
-        this.superBoard.createCard = readOnlyWarning;
-        this.superBoard.deleteCard = readOnlyWarning;
-        this.superBoard.openEditModal = readOnlyWarning;
-        this.superBoard.duplicateCard = readOnlyWarning;
-        this.superBoard.clearAll = readOnlyWarning;
-        this.superBoard.pasteCards = readOnlyWarning;
-        this.superBoard.organizeCards = readOnlyWarning;
-        this.superBoard.organizeCardsByGrid = readOnlyWarning;
+        // 部分版本没有 clearAll 等编辑接口，仍需禁用其余操作。
+        for (const method of [
+            'createCard', 'deleteCard', 'openEditModal', 'duplicateCard',
+            'clearAll', 'pasteCards', 'organizeCards', 'organizeCardsByGrid'
+        ]) {
+            if (typeof this.superBoard[method] !== 'function') continue;
+            this.originalMethods[method] = this.superBoard[method];
+            this.superBoard[method] = readOnlyWarning;
+        }
 
         this.superBoard.dragState.isDragging = false;
         
