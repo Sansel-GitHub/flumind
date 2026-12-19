@@ -661,7 +661,7 @@ body.dark-mode .card.ai-active {
     z-index: 100;
 }
 
-/* 调整大小手柄 - 隐藏UI但保留功能 */
+/* 四角缩放热区 */
 .card-resize-handle {
     position: absolute;
     width: 20px;
@@ -670,8 +670,6 @@ body.dark-mode .card.ai-active {
     border: none;
     border-radius: 4px;
     z-index: 20;  /* 【修复】提高层级，确保在 card-content 之上 */
-    opacity: 0;
-    transition: all 0.2s;
     pointer-events: auto !important;  /* 【修复】确保可以点击 */
 }
 
@@ -686,38 +684,51 @@ body.dark-mode .card.ai-active {
     background: transparent;
 }
 
-/* 卡片hover时手柄区域可交互但不显示 */
-.card:hover .card-resize-handle {
-    opacity: 1;
+/* 同时给出一个可见的锚点，放大画布时也能辨认当前命中的角。 */
+#canvas-container:not(.space-mode):not(.resizing) .card-resize-handle:hover::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    background: #fff;
+    border: 2px solid #38ad72;
+    border-radius: 3px;
+    pointer-events: none;
 }
 
-/* 手柄hover时不显示任何视觉效果 */
-.card-resize-handle:hover {
-    opacity: 1 !important;
+.card-resize-handle.top-left,
+.card-resize-handle.bottom-right {
+    cursor: url('./icons/resize-nwse.svg') 12 12, nwse-resize;
+}
+
+.card-resize-handle.top-right,
+.card-resize-handle.bottom-left {
+    cursor: url('./icons/resize-nesw.svg') 12 12, nesw-resize;
+}
+
+/* 鼠标离开角落热区时仍保持按下时的方向。 */
+#canvas-container.resizing,
+#canvas-container.resizing * {
+    cursor: var(--resize-cursor) !important;
 }
 
 .card-resize-handle.top-left {
     top: -10px;
     left: -10px;
-    cursor: nw-resize;
 }
 
 .card-resize-handle.top-right {
     top: -10px;
     right: -10px;
-    cursor: ne-resize;
 }
 
 .card-resize-handle.bottom-left {
     bottom: -10px;
     left: -10px;
-    cursor: sw-resize;
 }
 
 .card-resize-handle.bottom-right {
     bottom: -10px;
     right: -10px;
-    cursor: se-resize;
 }
 
 /* 卡片头部 */
@@ -5289,7 +5300,7 @@ body.dark-mode .import-modal-footer {
     background: rgba(100, 149, 237, 0.03);
     pointer-events: auto;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* 线条粗细 */

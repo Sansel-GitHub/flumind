@@ -16,10 +16,25 @@ macos/tests/verify.sh
 ```
 
 - 测试版在独立 WebKit 会话和 build/qa.* 的临时数据库内运行。首次进程编辑，第二个进程重读并导出。测试模拟前端事件，自动提供重命名文本和 PNG 输出位置。截图和 PNG 留在同目录内供复核。
-- run.sh 也会执行 interactions.sh，在独立的 build/interaction.* 目录验证标题卡连接点和四角命中、错位分支曲线、小地图及演示模式双击。Window-interactions.png 可用于复核连线效果。
+- run.sh 也会执行 interactions.sh，在独立的 build/interaction.* 目录验证标题卡连接点、四角光标、共享分组实时缩放、拖动和缩放期间的复制保护、错位分支曲线、小地图及演示模式双击。复制测试直接调用页面接口并模拟快捷键，不写入系统剪贴板。Window-interactions.png 可用于复核连线效果。
 - 构建脚本从 macos/Info.plist 读取版本号，重建同名 DMG 和 ZIP。要发布新版本，更新短版本号、构建号和试用说明。保留 bundle ID 和数据目录名。
 - 验证脚本检查校验和、双架构、签名、两份包的内容和前端构建一致性。它会只读挂载并自动推出 DMG。临时产物在 build，最终包在 dist。图标处理、窗口测试和挂载磁盘映像需要普通 Mac 图形桌面权限。
 - 首次在其他设备上试用时，特别检查系统下载隔离提示、⌘C / ⌘V、中文输入法、菜单保存、系统文件选择框和 ⌘Q。Intel 和旧系统需要独立实机验证。
+
+## 维护者一键更新 GitHub
+
+在访达双击项目根目录的 `一键更新GitHub.command`。它会提交当前项目中未忽略的新增、修改和删除，并把本地提交推送到 `Sansel-GitHub/flumind` 的 `main`。请先移走不打算公开的文件。有未合入的远端提交、部分暂存的文件或疑似凭据时，脚本会停止。
+
+- 已有同版本标签时只更新源码，保留原下载。新版本请先完成上面的构建，可把更新说明放在 `macos/releases/版本号.md`。
+- 脚本复用并校验 `dist` 中的 DMG 和 ZIP，不重装应用。安装包通过单独的 `codex/publish-mac-v版本号` 分支交给 [GitHub Actions](https://github.com/Sansel-GitHub/flumind/actions/workflows/publish-mac.yml)。发布任务沿用上次的 Windows 文件，核对所有下载文件后才公开新版。
+- 终端显示「源码已同步」后请等到「已发布」。如网络中断，先查看上面的任务记录。上传中断可在 Actions 重跑同一任务，继续补齐草稿。
+
+在项目根目录也可按需运行以下命令。
+
+```sh
+./一键更新GitHub.command --dry-run    # 只读预览，需联网
+./一键更新GitHub.command --code-only  # 只提交并推送源码
+```
 
 ## 代码入口与数据
 

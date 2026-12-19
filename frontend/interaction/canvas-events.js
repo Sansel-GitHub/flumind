@@ -13,10 +13,28 @@ import {
 } from '../utils/card-helpers.js';
 import { ServiceLocator } from '../core/service-locator.js';
 
+const COPY_GUARD_MS = 350;
+
 class CanvasEvents {
     constructor(board, { supabaseManager } = {}) {
         this.board = board;
         this._supabaseManager = supabaseManager;
+        this.ignoreCopyUntil = 0;
+    }
+
+    shouldIgnoreCardCopy(commandKeyDown = false) {
+        const { dragState, resizeState } = this.board;
+        return dragState.isDragging || resizeState.isResizing ||
+            (!commandKeyDown && performance.now() < this.ignoreCopyUntil);
+    }
+
+    updateGroupsForCards(cardIds) {
+        const { groupManager } = this.board;
+        const affected = new Set();
+        for (const cardId of cardIds) {
+            for (const group of groupManager.getGroupsByCardId(cardId)) affected.add(group.id);
+        }
+        for (const groupId of affected) groupManager.updateGroupBounds(groupId);
     }
 
     get supabaseManager() {
@@ -191,6 +209,11 @@ class CanvasEvents {
             snapStateManager
         } = this.board;
 
+        const gesture = resizeState.isResizing ? resizeState : dragState.isDragging ? dragState : null;
+        if (gesture && (e.clientX !== gesture.startX || e.clientY !== gesture.startY)) {
+            gesture.moved = true;
+        }
+
         if (this.board.isBoxSelecting) {
             const rect = container.getBoundingClientRect();
             const screenX = e.clientX - rect.left;
@@ -311,6 +334,7 @@ class CanvasEvents {
                 }
             }
 
+            this.updateGroupsForCards([card.id]);
             this.board.updateAllConnections();
             this.board.updateNavigatorCardPositions();
         }
@@ -384,14 +408,7 @@ class CanvasEvents {
 
             this.board.updateAllConnections();
 
-            const affectedGroups = new Set();
-            selectedCards.forEach(cardId => {
-                const groups = this.board.groupManager.getGroupsByCardId(cardId);
-                groups.forEach(group => affectedGroups.add(group.id));
-            });
-            affectedGroups.forEach(groupId => {
-                this.board.groupManager.updateGroupBounds(groupId);
-            });
+            this.updateGroupsForCards(selectedCards);
 
             this.board.updateNavigatorCardPositions();
         }
@@ -442,6 +459,13 @@ class CanvasEvents {
 
         const wasDragging = dragState.isDragging;
         const wasPanning = this.board.panState.isPanning;
+        if (wasDragging || wasResizing) {
+            // 即使拖回原点也可能在松手后收到复制请求。普通点选可立即复制。
+            const gesture = wasResizing ? resizeState : dragState;
+            const macDesktop = this.supabaseManager?.localDesktop && navigator.platform.startsWith('Mac');
+            this.ignoreCopyUntil = gesture.moved && macDesktop
+                ? performance.now() + COPY_GUARD_MS : 0;
+        }
         this.board.forceClearDragState();
 
         if (this.board.connectorDragState && !this.board.connectorDragState.isDragging) {
@@ -492,9 +516,8 @@ class CanvasEvents {
                 card.manuallyResized = true;
             }
             
-            container.classList.remove('resizing');
-            
             if (resizedCardId) {
+                this.updateGroupsForCards([resizedCardId]);
                 const cardEl = cardsLayer.querySelector(`[data-id="${resizedCardId}"]`);
                 if (cardEl) {
                     const isPureImage = cardEl.getAttribute('data-pure-image') === 'true';
@@ -527,16 +550,7 @@ class CanvasEvents {
         }
 
         if (wasDragging) {
-            const affectedGroups = new Set();
-            selectedCards.forEach(cardId => {
-                const groups = this.board.groupManager.getGroupsByCardId(cardId);
-                groups.forEach(group => {
-                    affectedGroups.add(group.id);
-                });
-            });
-            affectedGroups.forEach(groupId => {
-                this.board.groupManager.updateGroupBounds(groupId);
-            });
+            this.updateGroupsForCards(selectedCards);
 
             this.board.throttledUpdateNavigator();
             this.board.dataManager.saveToStorage();

@@ -8,12 +8,11 @@ ServiceLocator.register('supabase', boards);
 initAPIEventListeners();
 window.flumindFlush = () => boards.prepareToClose();
 
-// The native Edit menu asks for plain text only on a user-initiated copy action.
-window.flumindCopy = () => {
+// Native menu result: text copies cards, null uses normal text editing, false ignores the request.
+window.flumindCopy = (commandKeyDown = false) => {
     const board = boards.board;
     const field = document.activeElement;
     if (!board?.selectedCards.size || field.matches('input,textarea') || field.isContentEditable ||
         board.presentationMode.isActive || document.getSelection()?.toString()) return null;
-    board.copySelectedCards();
-    return board.clipboard.map(c => [c.title, c.content].filter(Boolean).join('\n')).join('\n') || 'Flumind';
+    return board.copySelectedCards(commandKeyDown);
 };

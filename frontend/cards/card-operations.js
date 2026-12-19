@@ -359,6 +359,7 @@ export class CardOperations {
         if (!this.board.apiManager?.localDesktop) navigator.clipboard?.writeText(summary || 'Flumind').catch(() => {});
         
         this.board.notification.show(`📋 已复制 ${this.board.clipboardCount} 张卡片`);
+        return summary || 'Flumind';
     }
 
     pasteCards() {

@@ -431,6 +431,7 @@ class SuperBoard {
         // 【关键修复】document 级别的鼠标事件监听，防止拖拽时鼠标移出 container 导致卡住
         document.addEventListener('mousemove', (e) => {
             // 只处理拖拽/调整大小/平移状态
+            if (this.container.contains(e.target)) return;
             if (this.dragState.isDragging || this.resizeState.isResizing || this.panState.isPanning) {
                 this.onCanvasMouseMove(e);
             }
@@ -936,6 +937,7 @@ class SuperBoard {
         if (this.resizeState && this.resizeState.isResizing) {
             this.resizeState.isResizing = false;
             this.container.classList.remove('resizing');
+            this.container.style.removeProperty('--resize-cursor');
         }
         
         // 清理平移状态
@@ -1118,7 +1120,8 @@ class SuperBoard {
         return this.cardOperations.duplicateSelectedCards();
     }
 
-    copySelectedCards() {
+    copySelectedCards(commandKeyDown = false) {
+        if (this.canvasEvents.shouldIgnoreCardCopy(commandKeyDown)) return false;
         return this.cardOperations.copySelectedCards();
     }
 

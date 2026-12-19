@@ -36,6 +36,7 @@ class CardEvents {
     bindResizeHandles(cardEl, cardData, resizeHandles) {
         resizeHandles.forEach(handle => {
             handle.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || this.board.isSpacePressed || this.board.presentationMode?.isActive) return;
                 e.stopPropagation();
                 e.preventDefault();
 
@@ -64,6 +65,7 @@ class CardEvents {
                     aspectRatio: aspectRatio
                 };
                 
+                this.board.container.style.setProperty('--resize-cursor', getComputedStyle(handle).cursor);
                 this.board.container.classList.add('resizing');
             });
         });

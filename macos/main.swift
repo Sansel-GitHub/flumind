@@ -95,7 +95,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
             return
         }
-        webView.evaluateJavaScript("window.flumindCopy()") { value, _ in
+        // A physical shortcut may immediately follow a drag. A menu copy request alone
+        // does not establish that the user pressed Command.
+        let commandKeyDown = NSApp.currentEvent?.type == .keyDown &&
+            CGEventSource.flagsState(.hidSystemState).contains(.maskCommand)
+        webView.evaluateJavaScript("window.flumindCopy(\(commandKeyDown))") { value, _ in
+            if value as? Bool == false { return }
             if let text = value as? String {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
